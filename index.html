@@ -52,6 +52,7 @@ html, body {
   user-select: none; -webkit-user-select: none;
 }
 button, input, select { font-family: inherit; color: inherit; }
+input[type="text"], input[type="number"] { user-select: text; -webkit-user-select: text; }
 button {
   background: none; border: none; cursor: pointer; padding: 0;
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -169,7 +170,7 @@ html[data-theme="light"] .hud-pill {
 .hud-btn:hover { background: rgba(255,255,255,0.1); }
 html[data-theme="light"] .hud-btn:hover { background: rgba(0,0,0,0.06); }
 .hud-btn.active { background: var(--accent); color: #fff; }
-.hud-zoom-val { font-size: 11px; font-weight: 600; min-width: 40px; text-align: center; cursor: pointer; }
+.hud-zoom-val { font-size: 11px; font-weight: 600; min-width: 40px; text-align: center; cursor: pointer; white-space: nowrap; padding: 0 4px; }
 
 .stage-toast-tip {
   position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
@@ -181,7 +182,7 @@ html[data-theme="light"] .hud-btn:hover { background: rgba(0,0,0,0.06); }
 
 /* Right Panel (Desktop) / Bottom Drawer (Mobile) */
 .panel {
-  width: 370px; flex-shrink: 0; background: var(--surface);
+  width: 376px; flex-shrink: 0; background: var(--surface);
   border-left: 1px solid var(--border); display: flex; flex-direction: column;
   min-height: 0; z-index: 20;
 }
@@ -261,7 +262,7 @@ html[data-theme="light"] .hud-btn:hover { background: rgba(0,0,0,0.06); }
 }
 .seg-btn {
   flex: 1; min-width: 48px; height: 27px; padding: 0 6px; border-radius: 6px;
-  font-size: 11px; font-weight: 600; color: var(--text-2); transition: 0.14s;
+  font-size: 11px; font-weight: 600; color: var(--text-2); transition: 0.14s; white-space: nowrap;
 }
 .seg-btn.active { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(240,109,155,0.38); }
 
@@ -270,6 +271,41 @@ html[data-theme="light"] .hud-btn:hover { background: rgba(0,0,0,0.06); }
 .field-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+/* Group Chips & Custom Badge Editor */
+.group-chips {
+  display: flex; gap: 5px; flex-wrap: wrap;
+}
+.gchip {
+  height: 26px; padding: 0 9px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+  transition: 0.14s;
+}
+.gchip:hover { border-color: var(--border-strong); color: var(--text); }
+.gchip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.custom-badge-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  max-height: 200px; overflow-y: auto; padding-right: 2px;
+}
+.custom-badge-grid::-webkit-scrollbar { width: 4px; }
+.custom-badge-grid::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 99px; }
+.cbadge-row {
+  display: flex; align-items: center; gap: 6px; padding: 4px 5px;
+  border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+}
+.cbadge-thumb {
+  width: 28px; height: 28px; border-radius: 5px; overflow: hidden; flex-shrink: 0;
+  position: relative; background: var(--surface-3);
+}
+.cbadge-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cbadge-thumb span {
+  position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.75);
+  color: #fff; font-size: 8px; font-weight: 700; padding: 0 3px; border-radius: 3px 0 0 0;
+}
+.cbadge-row input {
+  padding: 4px 6px; font-size: 11px; height: 26px; background: var(--surface-2);
+}
 
 /* Switch */
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -480,7 +516,7 @@ body.fs-mode .workspace { height: 100dvh; }
         <div class="empty-card">
           <div class="big-plus">+</div>
           <h3>导入图片开始拼图与打水印</h3>
-          <p>支持多图上传、逐图独立水印、智能擦脸与高清拼图导出</p>
+          <p>支持多图上传、逐图独立水印、智能擦脸、多图拆分拼图与自定义排号</p>
           <div class="btn-row" style="width:100%;margin-top:4px;">
             <button class="btn primary" id="emptyAddBtn">+ 选择图片</button>
             <button class="btn" id="emptyDemoBtn">示例图试用</button>
@@ -510,11 +546,11 @@ body.fs-mode .workspace { height: 100dvh; }
       <!-- Floating Tip -->
       <div class="stage-toast-tip" id="stageTip"></div>
 
-      <!-- Bottom-Center Single Image Nav -->
+      <!-- Bottom-Center Single Image / Split Collage Nav -->
       <div class="stage-hud-bc" id="hudBC" style="display:none;">
         <div class="hud-pill">
           <button class="hud-btn" id="prevImgBtn">‹</button>
-          <span class="hud-zoom-val" id="singleIndexLabel" style="min-width:48px;">1 / 1</span>
+          <span class="hud-zoom-val" id="singleIndexLabel" style="min-width:56px;">1 / 1</span>
           <button class="hud-btn" id="nextImgBtn">›</button>
         </div>
       </div>
@@ -608,9 +644,9 @@ body.fs-mode .workspace { height: 100dvh; }
       <h3>配置预设储存</h3>
       <button class="lbtn" data-close-modal="presetModal">✕</button>
     </div>
-    <p class="muted" style="margin:0;">保存当前图片的整套水印素材、参数、擦脸默认配置以及拼图布局标号（IndexedDB 本地永久储存，支持 JSON 跨设备备份）。</p>
+    <p class="muted" style="margin:0;">保存当前图片的整套水印素材、参数、擦脸默认配置以及拼图布局/分图/排号配置（IndexedDB 本地永久储存，支持 JSON 跨设备备份）。</p>
     <div class="btn-row">
-      <input type="text" id="presetNameInput" placeholder="输入预设名称，如：日常3列+暗纹水印">
+      <input type="text" id="presetNameInput" placeholder="输入预设名称，如：6宫格分图+暗纹水印">
       <button class="btn primary sm" id="savePresetBtn">保存当前</button>
     </div>
     <div class="btn-row">
@@ -718,6 +754,16 @@ body.fs-mode .workspace { height: 100dvh; }
   function naturalCompare(a, b) {
     return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
   }
+  function numberToAlpha(n) {
+    if (n < 1) return String(n);
+    let s = '';
+    while (n > 0) {
+      n--;
+      s = String.fromCharCode(65 + (n % 26)) + s;
+      n = Math.floor(n / 26);
+    }
+    return s;
+  }
 
   /* ==================== App State ==================== */
   const BLEND_MODES = [
@@ -739,8 +785,9 @@ body.fs-mode .workspace { height: 100dvh; }
     fullscreen: false,
     drawerState: 'mid',   // mid | collapsed | expanded
 
-    images: [],           // [{id, name, importOrder, img, w, h, layers:[], face:{...}, activeLayerId, activeFaceId}]
+    images: [],           // [{id, name, importOrder, img, w, h, layers:[], face:{...}, activeLayerId, activeFaceId, customBadge:''}]
     currentIdx: 0,
+    collagePageIdx: 0,    // current split collage page in collage preview
     wmAssets: [],         // [{id, name, kind:'full'|'small', dataUrl, img}]
     presets: [],          // [{id, name, createdAt, ...}]
     applyNewWmToAll: true,
@@ -756,35 +803,47 @@ body.fs-mode .workspace { height: 100dvh; }
     panX: 0,
     panY: 0,
 
-    // Layout & Badge
+    // Layout & Multi-Collage Splitting
     layout: {
-      mode: 'auto',       // auto | grid | vertical | horizontal
+      splitMode: 'single',    // single (一大张) | split (多张小拼图)
+      groupSubMode: 'fixed',  // fixed (每张固定图数) | custom (自定义每组图数)
+      perPage: 6,             // 1..36
+      customGroups: '4, 4, 4',
+      mode: 'auto',           // auto | grid | vertical | horizontal | hero | masonry
       cols: 3,
-      aspect: 'keep',     // keep | 3:4 | 1:1 | 4:3 | 9:16 | first
+      aspect: 'keep',         // keep | 3:4 | 1:1 | 4:3 | 9:16 | first
       gap: 12,
       padding: 12,
       radius: 0,
       bg: '#000000'
     },
+    // Badge / Numbering (Continuous & Custom)
     badge: {
       enabled: true,
-      format: 'num',      // num | pad | circle | hash
+      mode: 'continuous',     // continuous | custom
+      perGroupReset: false,   // false = 跨拼图全局连续排号; true = 每张小拼图重新从起始号排
+      format: 'num',          // num | pad | circle | hash | alpha
       start: 1,
       prefix: '',
       suffix: '',
-      pos: 'tl',          // tl | tr | bl | br
-      style: 'stroke',    // pill | stroke | plain | circle | gradient
-      size: 110,          // 20 ~ 420 (thousandths of cell short side)
+      pos: 'tl',              // tl | tr | bl | br
+      style: 'stroke',        // pill | stroke | plain | circle | gradient
+      size: 110,              // 20 ~ 420 (thousandths of cell short side)
       color: '#ffffff',
       opacity: 92,
-      margin: 35          // thousandths of cell short side
+      margin: 35              // thousandths of cell short side
     },
     exportCfg: {
       format: 'image/png',
       quality: 92,
-      resolution: 2400    // 1600 | 2400 | 3840 | 0(original)
+      resolution: 2400        // 1600 | 2400 | 3840
     }
   };
+
+  // Persistent scroll state so thumb strip & panel NEVER jump back to start!
+  let savedThumbScrollLeft = 0;
+  const savedPanelScrollTop = { images: 0, watermark: 0, face: 0, layout: 0, export: 0 };
+  let lastRenderedTab = 'images';
 
   function curImg() {
     return state.images[state.currentIdx] || null;
@@ -840,10 +899,49 @@ body.fs-mode .workspace { height: 100dvh; }
     }
   }
 
+  /* ==================== Multi-Collage Grouping ==================== */
+  function getCollageGroups() {
+    const imgs = state.images;
+    if (!imgs.length) return [];
+
+    if (state.layout.splitMode !== 'split') {
+      return [{
+        pageIndex: 0,
+        items: imgs.map((im, i) => ({ im, globalIdx: i, localIdx: i }))
+      }];
+    }
+
+    const groups = [];
+    if (state.layout.groupSubMode === 'custom') {
+      const nums = (String(state.layout.customGroups || '').match(/\d+/g) || [])
+        .map(x => clamp(parseInt(x, 10) || 0, 1, 99))
+        .filter(n => n > 0);
+      const pattern = nums.length ? nums : [4];
+      let cursor = 0;
+      let pIdx = 0;
+      while (cursor < imgs.length) {
+        const count = pattern[Math.min(pIdx, pattern.length - 1)];
+        const slice = [];
+        for (let k = 0; k < count && cursor < imgs.length; k++, cursor++) {
+          slice.push({ im: imgs[cursor], globalIdx: cursor, localIdx: k });
+        }
+        groups.push({ pageIndex: groups.length, items: slice });
+        pIdx++;
+      }
+    } else {
+      const per = clamp(parseInt(state.layout.perPage, 10) || 4, 1, 99);
+      for (let start = 0; start < imgs.length; start += per) {
+        const slice = [];
+        for (let k = 0; k < per && (start + k) < imgs.length; k++) {
+          slice.push({ im: imgs[start + k], globalIdx: start + k, localIdx: k });
+        }
+        groups.push({ pageIndex: groups.length, items: slice });
+      }
+    }
+    return groups;
+  }
+
   /* ==================== Smart Face Detection Engine ==================== */
-  // Multi-feature integral-image detector tailored for 2.5D / anime / portrait art:
-  // Combines skin+blush tone, horizontal eye-band gradient symmetry, top hair-crown contrast,
-  // and rejects flat bright regions (like blank white paper / walls).
   function detectFaceForImage(imgObj) {
     const img = imgObj.img;
     const maxDim = 160;
@@ -875,27 +973,19 @@ body.fs-mode .workspace { height: 100dvh; }
       const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
       luma[i] = y;
 
-      // Skin covers both warm real skin and pale anime/2.5D skin (slight warm/pink tint, not stark neutral white)
       let s = 0;
       const warmCbCr = (cr >= 129 && cr <= 174 && cb >= 82 && cb <= 134);
       const paleAnime = (y > 145 && y < 248 && r >= g - 2 && r >= b + 2 && (r - b) >= 4 && (r - b) <= 62);
       if (warmCbCr && y > 65 && y < 246) s = 1.0;
       else if (paleAnime) s = 0.85;
-      // Penalize very stark neutral white paper/background (near 255 with zero chroma)
       if (y > 238 && sat < 0.035) s *= 0.1;
       skin[i] = s;
 
-      // Cheek/lip blush signal
       if (r > g + 10 && r > b + 6 && y > 90 && y < 235 && sat < 0.55) blush[i] = 1.0;
-
-      // Dark hair / strong contrast top region
       if (y < 85) darkHair[i] = 1.0;
-
-      // Flat white marker
       if (y > 228 && sat < 0.05) flatWhite[i] = 1.0;
     }
 
-    // Sobel gradients
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         const idx = y * w + x;
@@ -906,13 +996,11 @@ body.fs-mode .workspace { height: 100dvh; }
                    +luma[idx + w - 1] + 2 * luma[idx + w] + luma[idx + w + 1];
         const mag = Math.hypot(gx, gy);
         anyEdge[idx] = Math.min(1, mag / 110);
-        // Eyes/eyebrows/lips have strong horizontal edges (|gy| > |gx|)
         const hRatio = Math.abs(gy) / (Math.abs(gx) + Math.abs(gy) + 1e-4);
         horizEdge[idx] = Math.min(1, (Math.abs(gy) / 90) * hRatio);
       }
     }
 
-    // Build integral images for O(1) box sums
     function buildII(arr) {
       const ii = new Float64Array((w + 1) * (h + 1));
       const stride = w + 1;
@@ -952,14 +1040,13 @@ body.fs-mode .workspace { height: 100dvh; }
     let bestScore = -1e9;
     let best = { x: 0.5, y: 0.34, r: 0.17, ratio: 1.15 };
 
-    // Multi-scale sliding window
     const scales = [0.13, 0.17, 0.22, 0.28, 0.35];
     for (const rNorm of scales) {
       const rx = rNorm * shortSide;
       const ry = rx * 1.12;
       const step = Math.max(3, Math.round(rx * 0.28));
       const yMin = Math.round(ry * 0.7);
-      const yMax = Math.round(h * 0.72); // portraits rarely have faces at bottom 25%
+      const yMax = Math.round(h * 0.72);
       const xMin = Math.round(rx * 0.7);
       const xMax = Math.round(w - rx * 0.7);
 
@@ -970,35 +1057,27 @@ body.fs-mode .workspace { height: 100dvh; }
           const coreSkin = boxMean(iiSkin, cx - rx * 0.65, cy - ry * 0.45, cx + rx * 0.65, cy + ry * 0.65);
           if (coreSkin < 0.22) continue;
 
-          // Flat white paper / empty backdrop rejection!
           const flatRatio = boxMean(iiFlatW, x0, y0, x1, y1);
           const totalEdge = boxMean(iiEdge, cx - rx * 0.8, cy - ry * 0.6, cx + rx * 0.8, cy + ry * 0.7);
-          if (totalEdge < 0.055) continue; // completely smooth/blank area (e.g. holding white paper!)
+          if (totalEdge < 0.055) continue;
 
-          // Eye band (upper-mid face: -0.35..+0.05 of ry) left & right horizontal edge symmetry
           const eyeY0 = cy - ry * 0.38, eyeY1 = cy + ry * 0.08;
           const eyeL = boxMean(iiHEdge, cx - rx * 0.75, eyeY0, cx - rx * 0.08, eyeY1);
           const eyeR = boxMean(iiHEdge, cx + rx * 0.08, eyeY0, cx + rx * 0.75, eyeY1);
           const eyeSym = Math.min(eyeL, eyeR) * 1.4 + (eyeL + eyeR) * 0.4 - Math.abs(eyeL - eyeR) * 0.5;
 
-          // Mouth/chin band (+0.20..+0.72 of ry)
           const mouthEdge = boxMean(iiHEdge, cx - rx * 0.45, cy + ry * 0.18, cx + rx * 0.45, cy + ry * 0.68);
-
-          // Cheek blush / warm skin center
           const blushScore = boxMean(iiBlush, cx - rx * 0.75, cy - ry * 0.1, cx + rx * 0.75, cy + ry * 0.55);
 
-          // Top crown contrast (hair/bangs above forehead usually darker or more textured than cheeks)
           const crownLuma = boxMean(iiLuma, cx - rx * 0.8, y0 - ry * 0.65, cx + rx * 0.8, y0 + ry * 0.05);
           const faceLuma = boxMean(iiLuma, cx - rx * 0.6, cy - ry * 0.3, cx + rx * 0.6, cy + ry * 0.5);
           const hairContrast = clamp((faceLuma - crownLuma) / 110, -0.15, 0.85);
           const crownHair = boxMean(iiHair, cx - rx * 0.85, y0 - ry * 0.6, cx + rx * 0.85, y0 + ry * 0.05);
 
-          // Center-top portrait prior (slight preference around y=0.22..0.46, x=0.3..0.7)
           const nx = cx / w, ny = cy / h;
           const priorY = Math.exp(-Math.pow((ny - 0.35) / 0.24, 2));
           const priorX = Math.exp(-Math.pow((nx - 0.5) / 0.36, 2));
 
-          // Penalize too-bright flat regions (white card) and overly noisy background
           const flatPenalty = flatRatio > 0.45 ? (flatRatio - 0.45) * 2.8 : 0;
           const overNoisePenalty = totalEdge > 0.55 ? (totalEdge - 0.55) * 1.2 : 0;
 
@@ -1035,9 +1114,8 @@ body.fs-mode .workspace { height: 100dvh; }
   const canvas = $('mainCanvas');
   const ctx = canvas.getContext('2d');
 
-  // Offscreen cache for crisp preview
   let stageRect = { x: 0, y: 0, w: 0, h: 0 };
-  let baseDisplay = { x: 0, y: 0, w: 0, h: 0 }; // where content sits at zoom=1, pan=0
+  let baseDisplay = { x: 0, y: 0, w: 0, h: 0 };
   let renderPending = false;
 
   function scheduleRender() {
@@ -1049,7 +1127,6 @@ body.fs-mode .workspace { height: 100dvh; }
     });
   }
 
-  // Reusable scratch canvases for watermark + face masking
   const scratchWm = document.createElement('canvas');
   const scratchMask = document.createElement('canvas');
   const scratchLayer = document.createElement('canvas');
@@ -1075,7 +1152,6 @@ body.fs-mode .workspace { height: 100dvh; }
         tCtx.rotate((layer.rotation * Math.PI) / 180);
         tCtx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
       } else {
-        // tile
         const shortSide = Math.min(w, h);
         const tileBase = shortSide * (clamp(layer.scale, 15, 250) / 100);
         const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
@@ -1099,7 +1175,6 @@ body.fs-mode .workspace { height: 100dvh; }
         }
       }
     } else {
-      // small watermark
       const shortSide = Math.min(w, h);
       const targetMax = shortSide * (clamp(layer.scale, 4, 150) / 100);
       const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
@@ -1124,7 +1199,6 @@ body.fs-mode .workspace { height: 100dvh; }
     return { cx: layer.x * w, cy: layer.y * h, dw, dh, rot: (layer.rotation * Math.PI) / 180 };
   }
 
-  // Render a single image with its independent watermark layers & face-erase mask
   function renderSingleProcessed(imgObj, targetW, targetH, skipWatermarks = false) {
     const out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(targetW));
@@ -1146,7 +1220,6 @@ body.fs-mode .workspace { height: 100dvh; }
       return out;
     }
 
-    // Build face erase mask (alpha = amount of original face to restore)
     scratchMask.width = w; scratchMask.height = h;
     const mCtx = scratchMask.getContext('2d');
     mCtx.clearRect(0, 0, w, h);
@@ -1154,7 +1227,6 @@ body.fs-mode .workspace { height: 100dvh; }
     const featherRatio = clamp(imgObj.face.feather / 100, 0.05, 0.98);
     const strength = clamp(imgObj.face.strength / 100, 0, 1);
 
-    // Draw feathered elliptical face regions
     for (const reg of imgObj.face.regions) {
       const cx = reg.x * w, cy = reg.y * h;
       const rx = Math.max(4, reg.r * shortSide);
@@ -1173,7 +1245,6 @@ body.fs-mode .workspace { height: 100dvh; }
       mCtx.restore();
     }
 
-    // Draw manual brush strokes
     for (const st of imgObj.face.strokes) {
       if (!st.pts.length) continue;
       const br = Math.max(4, st.size * shortSide);
@@ -1199,7 +1270,6 @@ body.fs-mode .workspace { height: 100dvh; }
       mCtx.restore();
     }
 
-    // Apply layers sequentially; for respectFace layers, composite on a blended copy then mask back clean face
     scratchWm.width = w; scratchWm.height = h;
     const wCtx = scratchWm.getContext('2d');
     scratchLayer.width = w; scratchLayer.height = h;
@@ -1209,12 +1279,10 @@ body.fs-mode .workspace { height: 100dvh; }
       if (!layer.respectFace) {
         drawLayerToCtx(oCtx, layer, w, h);
       } else {
-        // Copy current base into scratchWm, blend watermark onto it, cut out face region, composite onto oCtx
         wCtx.clearRect(0, 0, w, h);
         wCtx.drawImage(out, 0, 0);
         drawLayerToCtx(wCtx, layer, w, h);
 
-        // Now keep only the non-face area of scratchWm and draw over out
         lCtx.clearRect(0, 0, w, h);
         lCtx.drawImage(scratchWm, 0, 0);
         lCtx.globalCompositeOperation = 'destination-out';
@@ -1227,17 +1295,27 @@ body.fs-mode .workspace { height: 100dvh; }
     return out;
   }
 
-  /* ==================== Collage Layout Geometry ==================== */
-  function formatBadgeText(idx) {
+  /* ==================== Badge Formatting & Drawing ==================== */
+  function formatContinuousBadge(idx) {
     const n = (parseInt(state.badge.start, 10) || 1) + idx;
     let core = String(n);
     if (state.badge.format === 'pad') core = String(n).padStart(2, '0');
     else if (state.badge.format === 'hash') core = '#' + n;
+    else if (state.badge.format === 'alpha') core = numberToAlpha(n);
     else if (state.badge.format === 'circle') {
       const circles = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
       core = (n >= 1 && n <= 20) ? circles[n - 1] : `(${n})`;
     }
     return `${state.badge.prefix || ''}${core}${state.badge.suffix || ''}`;
+  }
+
+  function formatBadgeText(globalIdx, localIdx) {
+    if (state.badge.mode === 'custom') {
+      const im = state.images[globalIdx];
+      return im && im.customBadge ? String(im.customBadge).trim() : '';
+    }
+    const useLocal = (state.layout.splitMode === 'split' && state.badge.perGroupReset);
+    return formatContinuousBadge(useLocal ? localIdx : globalIdx);
   }
 
   function drawBadge(tCtx, text, rx, ry, rw, rh) {
@@ -1303,7 +1381,6 @@ body.fs-mode .workspace { height: 100dvh; }
       tCtx.fillStyle = state.badge.color;
       tCtx.fillText(text, cx, cy + fontSize * 0.03);
     } else {
-      // plain
       tCtx.shadowColor = 'rgba(0,0,0,0.75)';
       tCtx.shadowBlur = Math.max(4, fontSize * 0.15);
       tCtx.fillStyle = state.badge.color;
@@ -1323,34 +1400,27 @@ body.fs-mode .workspace { height: 100dvh; }
     c.closePath();
   }
 
-  function computeCollagePlan(baseWidth) {
-    const imgs = state.images;
-    const count = imgs.length;
+  /* ==================== Collage Layout Geometry ==================== */
+  function computeCollagePlan(baseWidth, groupItems) {
+    const count = groupItems.length;
     if (!count) return { totalW: 1, totalH: 1, cells: [] };
 
-    const gap = state.layout.gap;
-    const pad = state.layout.padding;
-    let mode = state.layout.mode;
-    let cols = state.layout.cols;
-    if (mode === 'auto') {
-      if (count === 1) cols = 1;
-      else if (count === 2 || count === 4) cols = 2;
-      else if (count <= 9) cols = 3;
-      else cols = 4;
-    } else if (mode === 'vertical') cols = 1;
-    else if (mode === 'horizontal') cols = count;
+    const gap = state.layout.gap * (baseWidth / 1200);
+    const pad = state.layout.padding * (baseWidth / 1200);
+    const mode = state.layout.mode;
 
     const aspectMap = { '3:4': 3/4, '1:1': 1, '4:3': 4/3, '9:16': 9/16 };
     let fixedRatio = aspectMap[state.layout.aspect] || null;
-    if (state.layout.aspect === 'first') fixedRatio = imgs[0].w / imgs[0].h;
+    if (state.layout.aspect === 'first') fixedRatio = groupItems[0].im.w / groupItems[0].im.h;
 
+    // Mode: Horizontal strip
     if (mode === 'horizontal') {
       const targetH = Math.round(baseWidth * 0.65);
       let x = pad;
-      const cells = imgs.map((im, i) => {
-        const r = fixedRatio || (im.w / im.h);
+      const cells = groupItems.map(item => {
+        const r = fixedRatio || (item.im.w / item.im.h);
         const cw = Math.round(targetH * r);
-        const cell = { idx: i, x, y: pad, w: cw, h: targetH, crop: !!fixedRatio };
+        const cell = { item, x, y: pad, w: cw, h: targetH };
         x += cw + gap;
         return cell;
       });
@@ -1358,34 +1428,88 @@ body.fs-mode .workspace { height: 100dvh; }
     }
 
     const innerW = Math.max(100, baseWidth - pad * 2);
+
+    // Mode: Masonry (waterfall preserving natural aspect ratios)
+    if (mode === 'masonry') {
+      const cols = clamp(state.layout.cols || 2, 2, Math.min(4, count));
+      const cellW = (innerW - gap * (cols - 1)) / cols;
+      const colY = new Array(cols).fill(pad);
+      const cells = [];
+      for (const item of groupItems) {
+        let minCol = 0;
+        for (let c = 1; c < cols; c++) {
+          if (colY[c] < colY[minCol]) minCol = c;
+        }
+        const ratio = item.im.w / Math.max(1, item.im.h);
+        const cellH = cellW / ratio;
+        cells.push({
+          item,
+          x: pad + minCol * (cellW + gap),
+          y: colY[minCol],
+          w: cellW,
+          h: cellH
+        });
+        colY[minCol] += cellH + gap;
+      }
+      const totalH = Math.max(...colY) - gap + pad;
+      return { totalW: baseWidth, totalH: Math.max(1, totalH), cells };
+    }
+
+    // Mode: Hero (first image large at top, remaining in grid below)
+    if (mode === 'hero' && count >= 2) {
+      const cells = [];
+      const first = groupItems[0];
+      const heroRatio = fixedRatio || clamp(first.im.w / first.im.h, 0.72, 2.2);
+      const heroH = innerW / heroRatio;
+      cells.push({ item: first, x: pad, y: pad, w: innerW, h: heroH });
+
+      const rest = groupItems.slice(1);
+      const subCols = rest.length <= 3 ? rest.length : (rest.length === 4 ? 2 : 3);
+      const cellW = (innerW - gap * (subCols - 1)) / subCols;
+      const rows = Math.ceil(rest.length / subCols);
+      let y = pad + heroH + gap;
+
+      for (let r = 0; r < rows; r++) {
+        const rowItems = rest.slice(r * subCols, (r + 1) * subCols);
+        const rowH = fixedRatio ? (cellW / fixedRatio) : (cellW / (rowItems[0].im.w / rowItems[0].im.h));
+        rowItems.forEach((item, c) => {
+          cells.push({ item, x: pad + c * (cellW + gap), y, w: cellW, h: rowH });
+        });
+        y += rowH + gap;
+      }
+      return { totalW: baseWidth, totalH: Math.max(1, y - gap + pad), cells };
+    }
+
+    // Mode: Auto / Fixed Grid / Vertical
+    let cols = state.layout.cols;
+    if (mode === 'auto' || mode === 'hero') {
+      if (count === 1) cols = 1;
+      else if (count === 2 || count === 4) cols = 2;
+      else if (count <= 9) cols = 3;
+      else cols = 4;
+    } else if (mode === 'vertical') cols = 1;
+
     const cellW = (innerW - gap * (cols - 1)) / cols;
     const rows = Math.ceil(count / cols);
     const cells = [];
     let y = pad;
 
     for (let r = 0; r < rows; r++) {
-      const rowImgs = [];
-      for (let c = 0; c < cols; c++) {
-        const idx = r * cols + c;
-        if (idx < count) rowImgs.push({ idx, im: imgs[idx] });
-      }
-      // Determine row height
+      const rowItems = groupItems.slice(r * cols, (r + 1) * cols);
       let rowH;
       if (fixedRatio) {
         rowH = cellW / fixedRatio;
       } else {
-        // Use height of first image in row so row aligns cleanly without awkward gaps
-        const firstRatio = rowImgs[0].im.w / rowImgs[0].im.h;
+        const firstRatio = rowItems[0].im.w / rowItems[0].im.h;
         rowH = cellW / firstRatio;
       }
-      rowImgs.forEach((item, c) => {
+      rowItems.forEach((item, c) => {
         cells.push({
-          idx: item.idx,
+          item,
           x: pad + c * (cellW + gap),
           y,
           w: cellW,
-          h: rowH,
-          crop: true
+          h: rowH
         });
       });
       y += rowH + gap;
@@ -1393,8 +1517,16 @@ body.fs-mode .workspace { height: 100dvh; }
     return { totalW: baseWidth, totalH: Math.max(1, y - gap + pad), cells };
   }
 
-  function renderCollageCanvas(targetWidth, skipWatermarks = false) {
-    const plan = computeCollagePlan(targetWidth);
+  function renderCollageCanvas(targetWidth, skipWatermarks = false, group = null) {
+    const groups = getCollageGroups();
+    const targetGroup = group || groups[clamp(state.collagePageIdx, 0, Math.max(0, groups.length - 1))];
+    if (!targetGroup || !targetGroup.items.length) {
+      const empty = document.createElement('canvas');
+      empty.width = 1; empty.height = 1;
+      return empty;
+    }
+
+    const plan = computeCollagePlan(targetWidth, targetGroup.items);
     const out = document.createElement('canvas');
     out.width = Math.max(1, Math.round(plan.totalW));
     out.height = Math.max(1, Math.round(plan.totalH));
@@ -1407,8 +1539,7 @@ body.fs-mode .workspace { height: 100dvh; }
 
     const rad = state.layout.radius * (targetWidth / 1200);
     for (const cell of plan.cells) {
-      const im = state.images[cell.idx];
-      // Render processed single image at cell resolution (preserving aspect, then cover-crop into cell)
+      const { im, globalIdx, localIdx } = cell.item;
       const imgAspect = im.w / im.h;
       const cellAspect = cell.w / cell.h;
       let drawW, drawH;
@@ -1435,7 +1566,7 @@ body.fs-mode .workspace { height: 100dvh; }
       c.drawImage(processed, dx, dy, drawW, drawH);
       c.restore();
 
-      drawBadge(c, formatBadgeText(cell.idx), cell.x, cell.y, cell.w, cell.h);
+      drawBadge(c, formatBadgeText(globalIdx, localIdx), cell.x, cell.y, cell.w, cell.h);
     }
     return out;
   }
@@ -1473,19 +1604,23 @@ body.fs-mode .workspace { height: 100dvh; }
   function renderStage() {
     ctx.clearRect(0, 0, stageRect.w, stageRect.h);
     const hasImgs = state.images.length > 0;
+    const groups = getCollageGroups();
+    if (groups.length) state.collagePageIdx = clamp(state.collagePageIdx, 0, groups.length - 1);
+
     $('emptyStage').style.display = hasImgs ? 'none' : 'flex';
     $('hudTL').style.display = hasImgs ? 'flex' : 'none';
     $('hudTR').style.display = hasImgs ? 'flex' : 'none';
-    $('hudBC').style.display = (hasImgs && state.viewMode === 'single') ? 'flex' : 'none';
+
+    const showNav = hasImgs && (state.viewMode === 'single' || groups.length > 1);
+    $('hudBC').style.display = showNav ? 'flex' : 'none';
     if (!hasImgs) return;
 
     $('zoomValBtn').textContent = Math.round(state.zoom * 100) + '%';
-    $('singleIndexLabel').textContent = `${state.currentIdx + 1} / ${state.images.length}`;
 
     if (state.viewMode === 'single') {
+      $('singleIndexLabel').textContent = `${state.currentIdx + 1} / ${state.images.length}`;
       const im = curImg();
       if (!im) return;
-      // High-res buffer up to 2048px so zooming up to 500% stays crisp!
       const maxBuf = Math.min(2048, Math.max(im.w, im.h));
       const bufScale = maxBuf / Math.max(im.w, im.h);
       const bw = Math.round(im.w * bufScale);
@@ -1502,9 +1637,12 @@ body.fs-mode .workspace { height: 100dvh; }
 
       if (!state.compareRaw) drawStageGuides(im, rect);
     } else {
-      // Collage preview
+      const curGroup = groups[state.collagePageIdx];
+      if (groups.length > 1 && curGroup) {
+        $('singleIndexLabel').textContent = `拼图 ${state.collagePageIdx + 1}/${groups.length} (${curGroup.items.length}张)`;
+      }
       const previewW = Math.min(1800, Math.max(1000, Math.round(stageRect.w * 2)));
-      const rendered = renderCollageCanvas(previewW, state.compareRaw);
+      const rendered = renderCollageCanvas(previewW, state.compareRaw, curGroup);
       const rect = getContentTransform(rendered.width, rendered.height);
       lastDrawRect = rect;
       ctx.save();
@@ -1516,9 +1654,6 @@ body.fs-mode .workspace { height: 100dvh; }
   }
 
   function drawStageGuides(im, rect) {
-    // STRICT TAB SEPARATION:
-    // Watermark tab -> only show selected unlocked small watermark box (never face circle!)
-    // Face tab -> only show face guides (never watermark handles!)
     if (state.tab === 'watermark' && state.tool === 'select') {
       const layer = im.layers.find(l => l.id === im.activeLayerId && l.visible);
       if (layer && layer.kind === 'small') {
@@ -1534,7 +1669,6 @@ body.fs-mode .workspace { height: 100dvh; }
         ctx.setLineDash([]);
 
         if (!layer.locked) {
-          // Rotate stem + handle on top
           ctx.beginPath();
           ctx.moveTo(0, -b.dh / 2);
           ctx.lineTo(0, -b.dh / 2 - 22);
@@ -1545,14 +1679,12 @@ body.fs-mode .workspace { height: 100dvh; }
           ctx.fill();
           ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
 
-          // Scale handle bottom-right
           ctx.fillStyle = '#f06d9b';
           ctx.beginPath();
           ctx.arc(b.dw / 2, b.dh / 2, 7.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
         } else {
-          // Small lock tag
           ctx.fillStyle = 'rgba(0,0,0,0.72)';
           roundRect(ctx, -22, -11, 44, 22, 11);
           ctx.fill();
@@ -1582,7 +1714,6 @@ body.fs-mode .workspace { height: 100dvh; }
         ctx.setLineDash([]);
 
         if (isAct && !state.faceBrushActive && state.tool === 'select') {
-          // Center cross
           ctx.strokeStyle = 'rgba(255,255,255,0.8)';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
@@ -1590,7 +1721,6 @@ body.fs-mode .workspace { height: 100dvh; }
           ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6);
           ctx.stroke();
 
-          // Resize handle at top-right of ellipse
           const hx = cx + rx * 0.707, hy = cy - ry * 0.707;
           ctx.fillStyle = '#f06d9b';
           ctx.beginPath();
@@ -1606,7 +1736,7 @@ body.fs-mode .workspace { height: 100dvh; }
   /* ==================== Stage Pointer / Multi-Touch Gestures ==================== */
   const pointers = new Map();
   let pinchStart = null;
-  let dragAction = null; // {type: 'pan'|'wmMove'|'wmScale'|'wmRot'|'wmFull'|'faceMove'|'faceScale'|'brush', ...}
+  let dragAction = null;
   let lastTapTime = 0;
 
   function stagePoint(e) {
@@ -1623,16 +1753,13 @@ body.fs-mode .workspace { height: 100dvh; }
   function hitTestSmallLayer(layer, pt) {
     const b = getSmallLayerBounds(layer, lastDrawRect.w, lastDrawRect.h);
     const cx = lastDrawRect.x + b.cx, cy = lastDrawRect.y + b.cy;
-    // Transform pt into layer local coords
     const dx = pt.x - cx, dy = pt.y - cy;
     const cos = Math.cos(-b.rot), sin = Math.sin(-b.rot);
     const lx = dx * cos - dy * sin;
     const ly = dx * sin + dy * cos;
 
     if (!layer.locked) {
-      // Rotate handle
       if (Math.hypot(lx - 0, ly - (-b.dh / 2 - 22)) <= 16) return 'wmRot';
-      // Scale handle
       if (Math.hypot(lx - b.dw / 2, ly - b.dh / 2) <= 18) return 'wmScale';
     }
     if (Math.abs(lx) <= b.dw / 2 + 6 && Math.abs(ly) <= b.dh / 2 + 6) return 'wmMove';
@@ -1681,7 +1808,6 @@ body.fs-mode .workspace { height: 100dvh; }
     const pt = stagePoint(e);
     pointers.set(e.pointerId, pt);
 
-    // 2-finger pinch zoom & pan
     if (pointers.size === 2) {
       dragAction = null;
       const [p1, p2] = [...pointers.values()];
@@ -1696,7 +1822,6 @@ body.fs-mode .workspace { height: 100dvh; }
       return;
     }
 
-    // Double-tap / double-click zoom toggle (only in pan mode or empty/collage)
     const now = Date.now();
     const isDoubleTap = (now - lastTapTime < 280);
     lastTapTime = now;
@@ -1712,9 +1837,7 @@ body.fs-mode .workspace { height: 100dvh; }
       return;
     }
 
-    // Single mode interactive hit-testing based on active tab
     if (state.tab === 'face' && im && im.face.enabled) {
-      // Point-to-place face mode
       if (state.faceClickPick) {
         const n = toNorm(pt);
         if (n.x >= 0 && n.x <= 1 && n.y >= 0 && n.y <= 1) {
@@ -1734,7 +1857,6 @@ body.fs-mode .workspace { height: 100dvh; }
           return;
         }
       }
-      // Manual brush
       if (state.faceBrushActive) {
         const n = toNorm(pt);
         const stroke = { mode: state.faceBrushMode, size: state.faceBrushSize, pts: [n] };
@@ -1743,7 +1865,6 @@ body.fs-mode .workspace { height: 100dvh; }
         scheduleRender();
         return;
       }
-      // Drag or scale face circle
       const hitF = hitTestFaceRegions(im, pt);
       if (hitF) {
         im.activeFaceId = hitF.reg.id;
@@ -1757,13 +1878,11 @@ body.fs-mode .workspace { height: 100dvh; }
         scheduleRender();
         return;
       }
-      // Fallback pan when zoomed
       dragAction = { type: 'pan', startX: pt.x, startY: pt.y, panX: state.panX, panY: state.panY };
       return;
     }
 
     if (state.tab === 'watermark' && im) {
-      // 1. Check currently selected small layer first (so handles work)
       const act = im.layers.find(l => l.id === im.activeLayerId && l.visible);
       if (act && act.kind === 'small') {
         const h = hitTestSmallLayer(act, pt);
@@ -1781,7 +1900,6 @@ body.fs-mode .workspace { height: 100dvh; }
           return;
         }
       }
-      // 2. Check any other visible small layer top-down
       for (let i = im.layers.length - 1; i >= 0; i--) {
         const l = im.layers[i];
         if (!l.visible || l.kind !== 'small') continue;
@@ -1798,7 +1916,6 @@ body.fs-mode .workspace { height: 100dvh; }
           return;
         }
       }
-      // 3. If active layer is full watermark AND explicitly unlocked AND allowDragOffset is enabled
       if (act && act.kind === 'full' && !act.locked && act.allowDragOffset) {
         dragAction = {
           type: 'wmFull', layer: act,
@@ -1806,7 +1923,6 @@ body.fs-mode .workspace { height: 100dvh; }
         };
         return;
       }
-      // 4. Clicked empty area -> deselect active layer if any, or pan if zoomed
       if (im.activeLayerId) {
         im.activeLayerId = null;
         renderPanel();
@@ -1820,7 +1936,6 @@ body.fs-mode .workspace { height: 100dvh; }
       return;
     }
 
-    // Other tabs: double tap to zoom or pan
     if (isDoubleTap) {
       if (state.zoom > 1.1) { state.zoom = 1; state.panX = 0; state.panY = 0; scheduleRender(); }
       else setZoomAround(2.0, pt.x, pt.y);
@@ -1895,9 +2010,32 @@ body.fs-mode .workspace { height: 100dvh; }
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
     if (dragAction) {
-      const needSyncUI = ['wmMove', 'wmScale', 'wmRot', 'wmFull', 'faceMove', 'faceScale'].includes(dragAction.type);
+      const t = dragAction.type;
+      const reg = dragAction.reg;
+      const layer = dragAction.layer;
       dragAction = null;
-      if (needSyncUI) renderPanel();
+
+      // Update live slider readouts in-place WITHOUT rebuilding DOM (zero scroll jump!)
+      if (t === 'faceScale' && reg) {
+        const pct = Math.round(reg.r * 100);
+        if ($('rFR')) $('rFR').value = pct;
+        if ($('vFR')) $('vFR').textContent = pct + '%';
+      } else if (t === 'faceMove') {
+        // Nothing in panel DOM needs rebuilding; keeps thumb strip & scroll rock-solid
+      } else if (t === 'brush') {
+        // Enable undo/clear buttons in-place without rebuilding DOM
+        if ($('undoStrokeBtn')) $('undoStrokeBtn').disabled = false;
+        if ($('clearStrokeBtn')) $('clearStrokeBtn').disabled = false;
+      } else if ((t === 'wmScale' || t === 'wmRot' || t === 'wmFull') && layer) {
+        if ($('rScale')) $('rScale').value = layer.scale;
+        if ($('vScale')) $('vScale').textContent = layer.scale + '%';
+        if ($('rRot')) $('rRot').value = layer.rotation;
+        if ($('vRot')) $('vRot').textContent = layer.rotation + '°';
+        if ($('rOX')) $('rOX').value = layer.offsetX;
+        if ($('vOX')) $('vOX').textContent = layer.offsetX + '%';
+        if ($('rOY')) $('rOY').value = layer.offsetY;
+        if ($('vOY')) $('vOY').textContent = layer.offsetY + '%';
+      }
     }
   }
   canvas.addEventListener('pointerup', endPointer);
@@ -1905,7 +2043,6 @@ body.fs-mode .workspace { height: 100dvh; }
 
   /* ==================== Sample Generators ==================== */
   async function generateDemoWatermarks() {
-    // 1. Full pattern watermark
     const c1 = document.createElement('canvas');
     c1.width = 400; c1.height = 400;
     const x1 = c1.getContext('2d');
@@ -1924,7 +2061,6 @@ body.fs-mode .workspace { height: 100dvh; }
     x1.fillText('ORIGINAL ARTWORK', 0, 62);
     await addWatermarkAsset('示例全屏暗纹.png', 'full', c1.toDataURL('image/png'));
 
-    // 2. Small signature seal watermark
     const c2 = document.createElement('canvas');
     c2.width = 280; c2.height = 140;
     const x2 = c2.getContext('2d');
@@ -1935,7 +2071,6 @@ body.fs-mode .workspace { height: 100dvh; }
     x2.textAlign = 'center'; x2.textBaseline = 'middle';
     x2.strokeText('织光印', 120, 70);
     x2.fillText('织光印', 120, 70);
-    // Red seal stamp
     x2.fillStyle = '#d9363e';
     x2.fillRect(216, 44, 34, 52);
     x2.fillStyle = '#ffffff';
@@ -1952,7 +2087,11 @@ body.fs-mode .workspace { height: 100dvh; }
       ['#1a1b2e', '#f06d9b', '#ffd6c2', '人像示例 01'],
       ['#12232e', '#4cc9f0', '#ffe0cc', '人像示例 02'],
       ['#24162b', '#c77dff', '#ffdac8', '人像示例 03'],
-      ['#1b261e', '#6ee7b7', '#ffdecb', '人像示例 04']
+      ['#1b261e', '#6ee7b7', '#ffdecb', '人像示例 04'],
+      ['#2b1e16', '#fbbf24', '#ffd8c4', '人像示例 05'],
+      ['#1d1b2b', '#818cf8', '#ffe2d1', '人像示例 06'],
+      ['#261822', '#fb7185', '#ffd7c2', '人像示例 07'],
+      ['#162426', '#2dd4bf', '#ffdfc9', '人像示例 08']
     ];
     for (let i = 0; i < palettes.length; i++) {
       const [bg, accent, skin, label] = palettes[i];
@@ -1962,37 +2101,28 @@ body.fs-mode .workspace { height: 100dvh; }
       const grad = g.createLinearGradient(0, 0, 720, 960);
       grad.addColorStop(0, bg); grad.addColorStop(1, '#09090d');
       g.fillStyle = grad; g.fillRect(0, 0, 720, 960);
-      // Spotlight behind head
       const sp = g.createRadialGradient(360, 320, 40, 360, 320, 290);
       sp.addColorStop(0, accent + '66'); sp.addColorStop(1, 'transparent');
       g.fillStyle = sp; g.fillRect(0, 0, 720, 960);
-      // Shoulders
       g.fillStyle = '#252634';
       g.beginPath(); g.ellipse(360, 820, 240, 240, 0, Math.PI, 0); g.fill();
-      // Hair back
       g.fillStyle = '#14151f';
       g.beginPath(); g.ellipse(360, 310, 145, 165, 0, 0, Math.PI * 2); g.fill();
-      // Face
       g.fillStyle = skin;
       g.beginPath(); g.ellipse(360, 345, 102, 122, 0, 0, Math.PI * 2); g.fill();
-      // Blush
       g.fillStyle = 'rgba(240,120,140,0.28)';
       g.beginPath(); g.ellipse(310, 375, 22, 12, 0, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.ellipse(410, 375, 22, 12, 0, 0, Math.PI * 2); g.fill();
-      // Eyes
       g.fillStyle = '#181822';
       g.beginPath(); g.ellipse(318, 342, 18, 9, 0, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.ellipse(402, 342, 18, 9, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff';
       g.beginPath(); g.arc(313, 339, 4, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.arc(397, 339, 4, 0, Math.PI * 2); g.fill();
-      // Mouth
       g.strokeStyle = '#c86b78'; g.lineWidth = 4;
       g.beginPath(); g.arc(360, 395, 22, 0.2, Math.PI - 0.2); g.stroke();
-      // Bangs
       g.fillStyle = '#14151f';
       g.beginPath(); g.arc(360, 305, 118, Math.PI * 1.05, Math.PI * 1.95); g.fill();
-      // Label
       g.fillStyle = 'rgba(255,255,255,0.45)';
       g.font = '600 22px sans-serif'; g.textAlign = 'center';
       g.fillText(label, 360, 910);
@@ -2002,12 +2132,14 @@ body.fs-mode .workspace { height: 100dvh; }
       state.images.push({
         id: uid(), name: `demo_0${i+1}.jpg`, importOrder: state.images.length,
         img, w: img.naturalWidth, h: img.naturalHeight,
-        layers: [], face: createDefaultFace(), activeLayerId: null, activeFaceId: null
+        layers: [], face: createDefaultFace(), activeLayerId: null, activeFaceId: null,
+        customBadge: ''
       });
     }
     state.currentIdx = 0;
+    state.collagePageIdx = 0;
     updateGlobalUI();
-    showToast('已加载 4 张示例图');
+    showToast('已加载 8 张示例图');
   }
 
   /* ==================== Asset & Image Operations ==================== */
@@ -2027,7 +2159,8 @@ body.fs-mode .workspace { height: 100dvh; }
         layers: [],
         face: createDefaultFace(),
         activeLayerId: null,
-        activeFaceId: null
+        activeFaceId: null,
+        customBadge: ''
       });
       added++;
     }
@@ -2044,7 +2177,6 @@ body.fs-mode .workspace { height: 100dvh; }
     state.wmAssets.push(asset);
     await idbPut('assets', { id: asset.id, name, kind, dataUrl });
 
-    // Apply immediately to current or all images
     if (state.images.length) {
       const targets = state.applyNewWmToAll ? state.images : [curImg()].filter(Boolean);
       for (const im of targets) {
@@ -2072,7 +2204,6 @@ body.fs-mode .workspace { height: 100dvh; }
   async function saveCurrentPreset() {
     const name = $('presetNameInput').value.trim() || `配置预设 ${state.presets.length + 1}`;
     const im = curImg();
-    // Collect assets referenced by current image layers
     const usedIds = new Set(im ? im.layers.map(l => l.assetId) : []);
     const embeddedAssets = state.wmAssets
       .filter(a => usedIds.has(a.id))
@@ -2100,7 +2231,6 @@ body.fs-mode .workspace { height: 100dvh; }
   }
 
   async function applyPreset(preset, scope = 'all') {
-    // Ensure embedded assets exist in library
     for (const a of (preset.assets || [])) {
       if (!state.wmAssets.some(x => x.id === a.id)) {
         try {
@@ -2176,16 +2306,57 @@ body.fs-mode .workspace { height: 100dvh; }
     return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
   }
 
-  /* ==================== Panel Rendering (5 Tabs) ==================== */
+  /* ==================== Panel Rendering (5 Tabs + Scroll Preservation) ==================== */
   const TAB_TITLES = {
     images: '图片与排序',
     watermark: '水印图层（逐图独立）',
     face: '智能擦脸（避脸水印）',
-    layout: '拼图布局与标号',
+    layout: '拼图布局与排号',
     export: '高清导出与打包'
   };
 
-  function renderPanel() {
+  function captureScrollState() {
+    const body = $('panelBody');
+    if (body) savedPanelScrollTop[lastRenderedTab] = body.scrollTop;
+    const strip = $('panelThumbStrip');
+    if (strip) savedThumbScrollLeft = strip.scrollLeft;
+  }
+
+  function restoreScrollState(opts = {}) {
+    const body = $('panelBody');
+    if (body) {
+      if (lastRenderedTab === state.tab) {
+        body.scrollTop = savedPanelScrollTop[state.tab] || 0;
+      } else {
+        body.scrollTop = 0;
+      }
+    }
+    const strip = $('panelThumbStrip');
+    if (strip) {
+      strip.scrollLeft = savedThumbScrollLeft;
+      strip.addEventListener('scroll', () => {
+        savedThumbScrollLeft = strip.scrollLeft;
+      }, { passive: true });
+
+      if (opts.ensureActiveThumbVisible) {
+        const activeEl = strip.querySelector('.mini-thumb.active');
+        if (activeEl) {
+          const left = activeEl.offsetLeft;
+          const right = left + activeEl.offsetWidth;
+          if (left < strip.scrollLeft) {
+            strip.scrollLeft = Math.max(0, left - 8);
+          } else if (right > strip.scrollLeft + strip.clientWidth) {
+            strip.scrollLeft = right - strip.clientWidth + 8;
+          }
+          savedThumbScrollLeft = strip.scrollLeft;
+        }
+      }
+    }
+    lastRenderedTab = state.tab;
+  }
+
+  function renderPanel(opts = {}) {
+    captureScrollState();
     $('drawerTitle').textContent = TAB_TITLES[state.tab] || '';
     const body = $('panelBody');
     if (state.tab === 'images') renderImagesTab(body);
@@ -2193,6 +2364,7 @@ body.fs-mode .workspace { height: 100dvh; }
     else if (state.tab === 'face') renderFaceTab(body);
     else if (state.tab === 'layout') renderLayoutTab(body);
     else if (state.tab === 'export') renderExportTab(body);
+    restoreScrollState(opts);
   }
 
   function renderMiniThumbStrip() {
@@ -2218,6 +2390,8 @@ body.fs-mode .workspace { height: 100dvh; }
   function bindMiniThumbStrip(container) {
     container.querySelectorAll('[data-pick-img]').forEach(el => {
       el.onclick = () => {
+        const strip = $('panelThumbStrip');
+        if (strip) savedThumbScrollLeft = strip.scrollLeft;
         state.currentIdx = parseInt(el.dataset.pickImg, 10);
         updateGlobalUI();
       };
@@ -2258,7 +2432,8 @@ body.fs-mode .workspace { height: 100dvh; }
     $('openSortBtn').onclick = () => $('sortModal').classList.add('open');
     $('clearAllBtn').onclick = () => {
       if (!state.images.length) return;
-      state.images = []; state.currentIdx = 0;
+      state.images = []; state.currentIdx = 0; state.collagePageIdx = 0;
+      savedThumbScrollLeft = 0;
       updateGlobalUI();
       showToast('已清空所有图片');
     };
@@ -2427,12 +2602,11 @@ body.fs-mode .workspace { height: 100dvh; }
       showToast(`已将当前 ${im.layers.length} 个水印层同步到全部图片`);
     };
 
-    // Layer list actions
     body.querySelectorAll('[data-sel-layer]').forEach(el => {
       el.onclick = e => {
         if (e.target.closest('.lbtn')) return;
         const id = el.dataset.selLayer;
-        im.activeLayerId = (im.activeLayerId === id) ? null : id; // click again to deselect!
+        im.activeLayerId = (im.activeLayerId === id) ? null : id;
         renderPanel(); scheduleRender();
       };
     });
@@ -2749,15 +2923,74 @@ body.fs-mode .workspace { height: 100dvh; }
     }
   }
 
-  /* --- Tab 4: Layout & Big Badge --- */
+  /* --- Tab 4: Layout, Multi-Collage Splitting & Continuous/Custom Numbering --- */
+  function renderGroupChipsHtml(groups) {
+    if (!groups.length) return '<span class="muted">导入图片后自动预览分组</span>';
+    return groups.map((g, idx) => `
+      <button class="gchip ${idx === state.collagePageIdx ? 'active' : ''}" data-pick-page="${idx}">
+        第${idx + 1}张 (${g.items.length}图)
+      </button>
+    `).join('');
+  }
+
+  function bindGroupChips(container) {
+    container.querySelectorAll('[data-pick-page]').forEach(b => {
+      b.onclick = () => {
+        state.collagePageIdx = parseInt(b.dataset.pickPage, 10);
+        state.viewMode = 'collage';
+        updateGlobalUI();
+      };
+    });
+  }
+
   function renderLayoutTab(body) {
     const L = state.layout, B = state.badge;
+    const groups = getCollageGroups();
+    if (groups.length) state.collagePageIdx = clamp(state.collagePageIdx, 0, groups.length - 1);
+
     body.innerHTML = `
+      <!-- Card 1: Output Split Mode -->
       <div class="card">
-        <div class="card-title">拼图排列</div>
+        <div class="card-head">
+          <span class="card-title">拼图产出方式</span>
+          ${L.splitMode === 'split' && groups.length ? `<span class="badge-count">共 ${groups.length} 张小拼图</span>` : ''}
+        </div>
+        <div class="seg">
+          <button class="seg-btn ${L.splitMode === 'single' ? 'active' : ''}" data-split="single">拼成一大张</button>
+          <button class="seg-btn ${L.splitMode === 'split' ? 'active' : ''}" data-split="split">拼成多张小拼图</button>
+        </div>
+
+        ${L.splitMode === 'split' ? `
+          <div class="seg">
+            <button class="seg-btn ${L.groupSubMode === 'fixed' ? 'active' : ''}" data-gsub="fixed">每张固定图数</button>
+            <button class="seg-btn ${L.groupSubMode === 'custom' ? 'active' : ''}" data-gsub="custom">自定义每组张数</button>
+          </div>
+          ${L.groupSubMode === 'fixed' ? `
+            <div style="display:flex;gap:5px;align-items:center;">
+              ${[2,4,6,9].map(n => `<button class="btn sm ${L.perPage === n ? 'soft' : ''}" data-perpage="${n}" style="flex:1;">${n}图</button>`).join('')}
+              <input type="number" id="perPageInput" min="1" max="36" value="${L.perPage}" style="width:62px;flex:0 0 62px;text-align:center;" title="自定义每张小拼图包含几张图">
+            </div>
+          ` : `
+            <div class="field">
+              <div class="field-head"><span>输入每张拼图张数（逗号或空格分隔）</span></div>
+              <input type="text" id="customGroupsInput" value="${escapeHtml(L.customGroups)}" placeholder="如：4, 6, 4（超出按最后一项延续）">
+            </div>
+          `}
+          <div class="field">
+            <div class="field-head"><span>分组预览（点击切换画布查看）</span></div>
+            <div class="group-chips" id="groupChipsBox">${renderGroupChipsHtml(groups)}</div>
+          </div>
+        ` : `<div class="muted">将全部 ${state.images.length} 张图片合并为一张完整拼图。</div>`}
+      </div>
+
+      <!-- Card 2: Arrangement Styles -->
+      <div class="card">
+        <div class="card-title">拼图排列样式</div>
         <div class="seg">
           <button class="seg-btn ${L.mode === 'auto' ? 'active' : ''}" data-lmode="auto">自动网格</button>
           <button class="seg-btn ${L.mode === 'grid' ? 'active' : ''}" data-lmode="grid">固定列数</button>
+          <button class="seg-btn ${L.mode === 'hero' ? 'active' : ''}" data-lmode="hero">首图大图</button>
+          <button class="seg-btn ${L.mode === 'masonry' ? 'active' : ''}" data-lmode="masonry">错落瀑布</button>
           <button class="seg-btn ${L.mode === 'vertical' ? 'active' : ''}" data-lmode="vertical">纵向长图</button>
           <button class="seg-btn ${L.mode === 'horizontal' ? 'active' : ''}" data-lmode="horizontal">横向长图</button>
         </div>
@@ -2766,14 +2999,21 @@ body.fs-mode .workspace { height: 100dvh; }
             ${[1,2,3,4,5,6].map(c => `<button class="seg-btn ${L.cols === c ? 'active' : ''}" data-lcol="${c}">${c} 列</button>`).join('')}
           </div>
         ` : ''}
-        <div class="field">
-          <div class="field-head"><span>单格画幅比例</span></div>
+        ${L.mode === 'masonry' ? `
           <div class="seg">
-            ${[
-              ['keep','智能适配'],['3:4','3:4 竖图'],['1:1','1:1 方形'],['4:3','4:3 横图'],['9:16','9:16']
-            ].map(([k,v]) => `<button class="seg-btn ${L.aspect === k ? 'active' : ''}" data-lasp="${k}">${v}</button>`).join('')}
+            ${[2,3,4].map(c => `<button class="seg-btn ${clamp(L.cols,2,4) === c ? 'active' : ''}" data-lcol="${c}">${c} 列瀑布</button>`).join('')}
           </div>
-        </div>
+        ` : ''}
+        ${L.mode !== 'masonry' ? `
+          <div class="field">
+            <div class="field-head"><span>单格画幅比例</span></div>
+            <div class="seg">
+              ${[
+                ['keep','智能适配'],['3:4','3:4 竖图'],['1:1','1:1 方形'],['4:3','4:3 横图'],['9:16','9:16']
+              ].map(([k,v]) => `<button class="seg-btn ${L.aspect === k ? 'active' : ''}" data-lasp="${k}">${v}</button>`).join('')}
+            </div>
+          </div>
+        ` : `<div class="muted">错落瀑布流自动保留每张图的原始比例，不裁切画面。</div>`}
         <div class="grid-2">
           <div class="field">
             <div class="field-head"><span>图间距</span><span class="field-val" id="vGap">${L.gap} px</span></div>
@@ -2800,23 +3040,64 @@ body.fs-mode .workspace { height: 100dvh; }
         </div>
       </div>
 
+      <!-- Card 3: Numbering / Badge (Continuous & Custom) -->
       <div class="card">
         <div class="switch-row">
-          <span class="card-title">图片数字标号</span>
+          <span class="card-title">图片数字排号</span>
           <div class="switch ${B.enabled ? 'on' : ''}" id="swBadge"></div>
         </div>
         ${B.enabled ? `
           <div class="seg">
-            <button class="seg-btn ${B.format === 'num' ? 'active' : ''}" data-bfmt="num">1, 2</button>
-            <button class="seg-btn ${B.format === 'pad' ? 'active' : ''}" data-bfmt="pad">01, 02</button>
-            <button class="seg-btn ${B.format === 'circle' ? 'active' : ''}" data-bfmt="circle">① ②</button>
-            <button class="seg-btn ${B.format === 'hash' ? 'active' : ''}" data-bfmt="hash">#1</button>
+            <button class="seg-btn ${B.mode === 'continuous' ? 'active' : ''}" data-bmode="continuous">连续排号</button>
+            <button class="seg-btn ${B.mode === 'custom' ? 'active' : ''}" data-bmode="custom">自定义排号</button>
           </div>
-          <div class="grid-3">
-            <div class="field"><span class="muted">起始号</span><input type="number" id="bStart" value="${B.start}"></div>
-            <div class="field"><span class="muted">前缀</span><input type="text" id="bPre" value="${escapeHtml(B.prefix)}" placeholder="No."></div>
-            <div class="field"><span class="muted">后缀</span><input type="text" id="bSuf" value="${escapeHtml(B.suffix)}" placeholder="可选"></div>
-          </div>
+
+          ${B.mode === 'continuous' ? `
+            ${L.splitMode === 'split' ? `
+              <div class="seg">
+                <button class="seg-btn ${!B.perGroupReset ? 'active' : ''}" data-breset="0">跨拼图连续排号 (1→${state.images.length || 'N'})</button>
+                <button class="seg-btn ${B.perGroupReset ? 'active' : ''}" data-breset="1">每张拼图从头排</button>
+              </div>
+            ` : ''}
+            <div class="seg">
+              <button class="seg-btn ${B.format === 'num' ? 'active' : ''}" data-bfmt="num">1, 2</button>
+              <button class="seg-btn ${B.format === 'pad' ? 'active' : ''}" data-bfmt="pad">01, 02</button>
+              <button class="seg-btn ${B.format === 'circle' ? 'active' : ''}" data-bfmt="circle">① ②</button>
+              <button class="seg-btn ${B.format === 'hash' ? 'active' : ''}" data-bfmt="hash">#1</button>
+              <button class="seg-btn ${B.format === 'alpha' ? 'active' : ''}" data-bfmt="alpha">A, B</button>
+            </div>
+            <div class="grid-3">
+              <div class="field"><span class="muted">起始号</span><input type="number" id="bStart" value="${B.start}"></div>
+              <div class="field"><span class="muted">前缀</span><input type="text" id="bPre" value="${escapeHtml(B.prefix)}" placeholder="No."></div>
+              <div class="field"><span class="muted">后缀</span><input type="text" id="bSuf" value="${escapeHtml(B.suffix)}" placeholder="可选"></div>
+            </div>
+          ` : `
+            <div class="field">
+              <div class="field-head"><span>批量快速填入（逗号 / 空格分隔）</span></div>
+              <div class="btn-row">
+                <input type="text" id="batchCustomBadgeInput" placeholder="如：A1, A2, 3B, 特签, 5" style="flex:1;">
+                <button class="btn sm primary" id="applyBatchBadgeBtn">应用</button>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn sm soft" id="fillFromContBtn" style="flex:1;">按连续号自动填充</button>
+              <button class="btn sm danger" id="clearCustomBadgeBtn" style="flex:1;">清空自定义</button>
+            </div>
+            ${state.images.length ? `
+              <div class="custom-badge-grid">
+                ${state.images.map((im, i) => `
+                  <div class="cbadge-row">
+                    <div class="cbadge-thumb">
+                      <img src="${im.img.src}" alt="">
+                      <span>${i + 1}</span>
+                    </div>
+                    <input type="text" data-custom-badge="${i}" value="${escapeHtml(im.customBadge || '')}" placeholder="留空不显示">
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div class="muted">导入图片后即可为每张图单独自定义排号。</div>`}
+          `}
+
           <div class="seg">
             <button class="seg-btn ${B.pos === 'tl' ? 'active' : ''}" data-bpos="tl">左上</button>
             <button class="seg-btn ${B.pos === 'tr' ? 'active' : ''}" data-bpos="tr">右上</button>
@@ -2832,7 +3113,7 @@ body.fs-mode .workspace { height: 100dvh; }
           </div>
 
           <div class="field">
-            <div class="field-head"><span>字号比例（按单格短边缩放 · 范围大幅增强）</span><span class="field-val" id="vBSize">${B.size}</span></div>
+            <div class="field-head"><span>字号比例（按单格短边缩放）</span><span class="field-val" id="vBSize">${B.size}</span></div>
             <input type="range" id="rBadgeSize" min="20" max="420" value="${B.size}">
             <div class="btn-row" style="margin-top:2px;">
               ${[['极小',45],['标准',85],['大号',140],['超大',220],['巨幅',320]].map(([lbl,val]) =>
@@ -2865,7 +3146,50 @@ body.fs-mode .workspace { height: 100dvh; }
       </div>
     `;
 
-    body.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => { L.mode = b.dataset.lmode; renderPanel(); scheduleRender(); });
+    // Bind split mode controls
+    body.querySelectorAll('[data-split]').forEach(b => b.onclick = () => {
+      L.splitMode = b.dataset.split;
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+    });
+    body.querySelectorAll('[data-gsub]').forEach(b => b.onclick = () => {
+      L.groupSubMode = b.dataset.gsub;
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+    });
+    body.querySelectorAll('[data-perpage]').forEach(b => b.onclick = () => {
+      L.perPage = +b.dataset.perpage;
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+    });
+    if ($('perPageInput')) {
+      $('perPageInput').oninput = e => {
+        L.perPage = clamp(parseInt(e.target.value, 10) || 1, 1, 99);
+        state.collagePageIdx = 0;
+        const g = getCollageGroups();
+        const box = $('groupChipsBox');
+        if (box) { box.innerHTML = renderGroupChipsHtml(g); bindGroupChips(box); }
+        scheduleRender();
+      };
+    }
+    if ($('customGroupsInput')) {
+      $('customGroupsInput').oninput = e => {
+        L.customGroups = e.target.value;
+        state.collagePageIdx = 0;
+        const g = getCollageGroups();
+        const box = $('groupChipsBox');
+        if (box) { box.innerHTML = renderGroupChipsHtml(g); bindGroupChips(box); }
+        scheduleRender();
+      };
+    }
+    if ($('groupChipsBox')) bindGroupChips($('groupChipsBox'));
+
+    // Bind arrangement controls
+    body.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => {
+      L.mode = b.dataset.lmode;
+      if (L.mode === 'masonry' && (L.cols < 2 || L.cols > 4)) L.cols = 2;
+      renderPanel(); scheduleRender();
+    });
     body.querySelectorAll('[data-lcol]').forEach(b => b.onclick = () => { L.cols = +b.dataset.lcol; renderPanel(); scheduleRender(); });
     body.querySelectorAll('[data-lasp]').forEach(b => b.onclick = () => { L.aspect = b.dataset.lasp; renderPanel(); scheduleRender(); });
     $('rGap').oninput = e => { L.gap = +e.target.value; $('vGap').textContent = L.gap + ' px'; scheduleRender(); };
@@ -2874,14 +3198,72 @@ body.fs-mode .workspace { height: 100dvh; }
     body.querySelectorAll('[data-lbg]').forEach(b => b.onclick = () => { L.bg = b.dataset.lbg; renderPanel(); scheduleRender(); });
     $('lbgPicker').oninput = e => { L.bg = e.target.value; scheduleRender(); };
 
+    // Bind badge controls
     $('swBadge').onclick = () => { B.enabled = !B.enabled; renderPanel(); scheduleRender(); };
     if (B.enabled) {
+      body.querySelectorAll('[data-bmode]').forEach(b => b.onclick = () => {
+        B.mode = b.dataset.bmode;
+        // First time switching to custom mode: auto-seed if all empty so user sees labels right away
+        if (B.mode === 'custom' && state.images.length && state.images.every(im => !im.customBadge)) {
+          state.images.forEach((im, i) => { im.customBadge = formatContinuousBadge(i); });
+        }
+        renderPanel(); scheduleRender();
+      });
+      body.querySelectorAll('[data-breset]').forEach(b => b.onclick = () => {
+        B.perGroupReset = (b.dataset.breset === '1');
+        renderPanel(); scheduleRender();
+      });
       body.querySelectorAll('[data-bfmt]').forEach(b => b.onclick = () => { B.format = b.dataset.bfmt; renderPanel(); scheduleRender(); });
       body.querySelectorAll('[data-bpos]').forEach(b => b.onclick = () => { B.pos = b.dataset.bpos; renderPanel(); scheduleRender(); });
       body.querySelectorAll('[data-bsty]').forEach(b => b.onclick = () => { B.style = b.dataset.bsty; renderPanel(); scheduleRender(); });
-      $('bStart').oninput = e => { B.start = parseInt(e.target.value, 10) || 1; scheduleRender(); };
-      $('bPre').oninput = e => { B.prefix = e.target.value; scheduleRender(); };
-      $('bSuf').oninput = e => { B.suffix = e.target.value; scheduleRender(); };
+
+      if ($('bStart')) $('bStart').oninput = e => { B.start = parseInt(e.target.value, 10) || 1; scheduleRender(); };
+      if ($('bPre')) $('bPre').oninput = e => { B.prefix = e.target.value; scheduleRender(); };
+      if ($('bSuf')) $('bSuf').oninput = e => { B.suffix = e.target.value; scheduleRender(); };
+
+      // Custom badge handlers
+      if ($('applyBatchBadgeBtn')) {
+        $('applyBatchBadgeBtn').onclick = () => {
+          const raw = $('batchCustomBadgeInput').value.trim();
+          if (!raw) { showToast('请先输入自定义排号列表'); return; }
+          const tokens = raw.split(/[\s,，、;；\n]+/).filter(Boolean);
+          state.images.forEach((im, i) => {
+            im.customBadge = tokens[i] !== undefined ? tokens[i] : '';
+          });
+          renderPanel(); scheduleRender();
+          showToast(`已批量应用 ${Math.min(tokens.length, state.images.length)} 个自定义排号`);
+        };
+      }
+      if ($('fillFromContBtn')) {
+        $('fillFromContBtn').onclick = () => {
+          const grps = getCollageGroups();
+          for (const g of grps) {
+            for (const it of g.items) {
+              const useLocal = (L.splitMode === 'split' && B.perGroupReset);
+              it.im.customBadge = formatContinuousBadge(useLocal ? it.localIdx : it.globalIdx);
+            }
+          }
+          renderPanel(); scheduleRender();
+          showToast('已按当前连续规则填充自定义排号');
+        };
+      }
+      if ($('clearCustomBadgeBtn')) {
+        $('clearCustomBadgeBtn').onclick = () => {
+          state.images.forEach(im => { im.customBadge = ''; });
+          renderPanel(); scheduleRender();
+          showToast('已清空全部自定义排号');
+        };
+      }
+      body.querySelectorAll('[data-custom-badge]').forEach(inp => {
+        inp.oninput = e => {
+          const idx = parseInt(inp.dataset.customBadge, 10);
+          if (state.images[idx]) {
+            state.images[idx].customBadge = e.target.value;
+            scheduleRender();
+          }
+        };
+      });
+
       $('rBadgeSize').oninput = e => { B.size = +e.target.value; $('vBSize').textContent = B.size; scheduleRender(); };
       body.querySelectorAll('[data-bsize]').forEach(b => b.onclick = () => { B.size = +b.dataset.bsize; renderPanel(); scheduleRender(); });
       $('rBOp').oninput = e => { B.opacity = +e.target.value; $('vBOp').textContent = B.opacity + '%'; scheduleRender(); };
@@ -2894,6 +3276,9 @@ body.fs-mode .workspace { height: 100dvh; }
   /* --- Tab 5: Export --- */
   function renderExportTab(body) {
     const E = state.exportCfg;
+    const groups = getCollageGroups();
+    const isMulti = groups.length > 1;
+
     body.innerHTML = `
       <div class="card">
         <div class="card-title">导出参数</div>
@@ -2922,8 +3307,20 @@ body.fs-mode .workspace { height: 100dvh; }
       </div>
 
       <div class="card">
-        <div class="card-title">一键导出</div>
-        <button class="btn primary" id="exportCollageBtn" ${state.images.length ? '' : 'disabled'}>⬇ 导出合并拼图</button>
+        <div class="card-head">
+          <span class="card-title">拼图导出</span>
+          ${isMulti ? `<span class="badge-count">已拆分为 ${groups.length} 张</span>` : ''}
+        </div>
+        ${isMulti ? `
+          <div class="group-chips" id="exportGroupChips">${renderGroupChipsHtml(groups)}</div>
+          <button class="btn primary" id="exportMultiZipBtn" ${state.images.length ? '' : 'disabled'}>📦 打包导出全部 ${groups.length} 张小拼图 (.zip)</button>
+          <button class="btn soft" id="exportMultiDirectBtn" ${state.images.length ? '' : 'disabled'}>⬇ 逐张直接下载全部 ${groups.length} 张小拼图</button>
+          <button class="btn" id="exportCollageBtn" ${state.images.length ? '' : 'disabled'}>⬇ 仅导出当前预览的第 ${state.collagePageIdx + 1} 张小拼图</button>
+        ` : `
+          <button class="btn primary" id="exportCollageBtn" ${state.images.length ? '' : 'disabled'}>⬇ 导出合并拼图（一大张）</button>
+        `}
+
+        <div class="card-title" style="margin-top:4px;padding-top:8px;border-top:1px solid var(--border);">带水印单图导出</div>
         <button class="btn soft" id="exportSingleBtn" ${state.images.length ? '' : 'disabled'}>⬇ 导出当前带水印单图（原图分辨率）</button>
         <button class="btn" id="exportZipBtn" ${state.images.length ? '' : 'disabled'}>📦 打包导出全部单图 (.zip)</button>
 
@@ -2945,7 +3342,10 @@ body.fs-mode .workspace { height: 100dvh; }
     body.querySelectorAll('[data-efmt]').forEach(b => b.onclick = () => { E.format = b.dataset.efmt; renderPanel(); });
     if ($('rEQ')) $('rEQ').oninput = e => { E.quality = +e.target.value; $('vEQ').textContent = E.quality + '%'; };
     body.querySelectorAll('[data-eres]').forEach(b => b.onclick = () => { E.resolution = +b.dataset.eres; renderPanel(); });
+    if ($('exportGroupChips')) bindGroupChips($('exportGroupChips'));
     $('exportCollageBtn').onclick = exportCollage;
+    if ($('exportMultiZipBtn')) $('exportMultiZipBtn').onclick = exportMultiCollagesZip;
+    if ($('exportMultiDirectBtn')) $('exportMultiDirectBtn').onclick = exportMultiCollagesDirect;
     $('exportSingleBtn').onclick = exportCurrentSingle;
     $('exportZipBtn').onclick = exportAllZip;
     $('openPresetInExportBtn').onclick = () => { renderPresetModal(); $('presetModal').classList.add('open'); };
@@ -2968,15 +3368,56 @@ body.fs-mode .workspace { height: 100dvh; }
   }
 
   async function exportCollage() {
-    if (!state.images.length) return;
+    const groups = getCollageGroups();
+    if (!groups.length) return;
+    const grp = groups[clamp(state.collagePageIdx, 0, groups.length - 1)];
     setExportProgress(true, '正在生成高清拼图...', 35);
     await new Promise(r => setTimeout(r, 30));
-    const c = renderCollageCanvas(state.exportCfg.resolution, false);
+    const c = renderCollageCanvas(state.exportCfg.resolution, false, grp);
     setExportProgress(true, '正在编码导出...', 80);
     const blob = await canvasToBlob(c, state.exportCfg.format, state.exportCfg.quality);
-    triggerDownload(blob, `织光拼图_${state.images.length}张_${Date.now().toString().slice(-4)}.${extForFormat(state.exportCfg.format)}`);
+    const tag = groups.length > 1 ? `第${grp.pageIndex + 1}张_${grp.items.length}图` : `${state.images.length}张`;
+    triggerDownload(blob, `织光拼图_${tag}_${Date.now().toString().slice(-4)}.${extForFormat(state.exportCfg.format)}`);
     setExportProgress(false);
     showToast('高清拼图导出成功');
+  }
+
+  async function exportMultiCollagesZip() {
+    const groups = getCollageGroups();
+    if (!groups.length) return;
+    const ext = extForFormat(state.exportCfg.format);
+    const entries = [];
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i];
+      setExportProgress(true, `正在生成第 ${i + 1}/${groups.length} 张小拼图...`, ((i + 0.5) / groups.length) * 90);
+      await new Promise(r => setTimeout(r, 20));
+      const c = renderCollageCanvas(state.exportCfg.resolution, false, grp);
+      const blob = await canvasToBlob(c, state.exportCfg.format, state.exportCfg.quality);
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      entries.push({ name: `织光拼图_${String(i + 1).padStart(2, '0')}_${grp.items.length}图.${ext}`, data: buf });
+    }
+    setExportProgress(true, '正在打包 ZIP...', 96);
+    const zipBlob = buildZipBlob(entries);
+    triggerDownload(zipBlob, `织光分图拼图_${groups.length}张.zip`);
+    setExportProgress(false);
+    showToast(`已打包导出全部 ${groups.length} 张高清小拼图`);
+  }
+
+  async function exportMultiCollagesDirect() {
+    const groups = getCollageGroups();
+    if (!groups.length) return;
+    const ext = extForFormat(state.exportCfg.format);
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i];
+      setExportProgress(true, `正在导出第 ${i + 1}/${groups.length} 张小拼图...`, ((i + 0.6) / groups.length) * 100);
+      await new Promise(r => setTimeout(r, 40));
+      const c = renderCollageCanvas(state.exportCfg.resolution, false, grp);
+      const blob = await canvasToBlob(c, state.exportCfg.format, state.exportCfg.quality);
+      triggerDownload(blob, `织光拼图_${String(i + 1).padStart(2, '0')}_${grp.items.length}图.${ext}`);
+      await new Promise(r => setTimeout(r, 320));
+    }
+    setExportProgress(false);
+    showToast(`已触发下载全部 ${groups.length} 张小拼图`);
   }
 
   async function exportCurrentSingle() {
@@ -3008,7 +3449,6 @@ body.fs-mode .workspace { height: 100dvh; }
     return (c ^ 0xFFFFFFFF) >>> 0;
   }
   function buildZipBlob(entries) {
-    // entries: [{name: string, data: Uint8Array}]
     const enc = new TextEncoder();
     const localParts = [];
     const centralParts = [];
@@ -3022,8 +3462,8 @@ body.fs-mode .workspace { height: 100dvh; }
       const lv = new DataView(lh);
       lv.setUint32(0, 0x04034b50, true);
       lv.setUint16(4, 20, true);
-      lv.setUint16(6, 0x0800, true); // UTF-8 flag
-      lv.setUint16(8, 0, true);      // Store (no compression needed for PNG/JPG)
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
       lv.setUint16(10, 0, true);
       lv.setUint16(12, 0, true);
       lv.setUint32(14, crc, true);
@@ -3112,11 +3552,9 @@ body.fs-mode .workspace { height: 100dvh; }
     state.faceBrushActive = false;
     setStageTip('');
 
-    // Auto switch viewMode to match tab workflow
     if (tab === 'watermark' || tab === 'face') state.viewMode = 'single';
     else if (tab === 'layout') state.viewMode = 'collage';
 
-    // Mobile: clicking active tab again toggles collapse/mid
     if (window.innerWidth <= 860) {
       if (sameTab) setDrawerState(state.drawerState === 'collapsed' ? 'mid' : 'collapsed');
       else if (state.drawerState === 'collapsed') setDrawerState('mid');
@@ -3134,7 +3572,7 @@ body.fs-mode .workspace { height: 100dvh; }
     setTimeout(resizeCanvas, 230);
   }
 
-  function updateGlobalUI() {
+  function updateGlobalUI(opts = {}) {
     $('imgCountBadge').textContent = `${state.images.length} 张`;
     $('modeSingleBtn').classList.toggle('active', state.viewMode === 'single');
     $('modeCollageBtn').classList.toggle('active', state.viewMode === 'collage');
@@ -3145,11 +3583,10 @@ body.fs-mode .workspace { height: 100dvh; }
     document.querySelectorAll('[data-tab]').forEach(el => {
       el.classList.toggle('active', el.dataset.tab === state.tab);
     });
-    renderPanel();
+    renderPanel(opts);
     scheduleRender();
   }
 
-  // Bind topbar & HUD
   $('modeSingleBtn').onclick = () => { state.viewMode = 'single'; state.zoom = 1; state.panX = 0; state.panY = 0; updateGlobalUI(); };
   $('modeCollageBtn').onclick = () => { state.viewMode = 'collage'; state.zoom = 1; state.panX = 0; state.panY = 0; updateGlobalUI(); };
   $('themeBtn').onclick = () => {
@@ -3177,13 +3614,29 @@ body.fs-mode .workspace { height: 100dvh; }
   };
   $('prevImgBtn').onclick = () => {
     if (!state.images.length) return;
-    state.currentIdx = (state.currentIdx - 1 + state.images.length) % state.images.length;
-    updateGlobalUI();
+    if (state.viewMode === 'collage') {
+      const groups = getCollageGroups();
+      if (groups.length > 1) {
+        state.collagePageIdx = (state.collagePageIdx - 1 + groups.length) % groups.length;
+        updateGlobalUI();
+      }
+    } else {
+      state.currentIdx = (state.currentIdx - 1 + state.images.length) % state.images.length;
+      updateGlobalUI({ ensureActiveThumbVisible: true });
+    }
   };
   $('nextImgBtn').onclick = () => {
     if (!state.images.length) return;
-    state.currentIdx = (state.currentIdx + 1) % state.images.length;
-    updateGlobalUI();
+    if (state.viewMode === 'collage') {
+      const groups = getCollageGroups();
+      if (groups.length > 1) {
+        state.collagePageIdx = (state.collagePageIdx + 1) % groups.length;
+        updateGlobalUI();
+      }
+    } else {
+      state.currentIdx = (state.currentIdx + 1) % state.images.length;
+      updateGlobalUI({ ensureActiveThumbVisible: true });
+    }
   };
 
   document.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => setTab(el.dataset.tab));
@@ -3192,7 +3645,6 @@ body.fs-mode .workspace { height: 100dvh; }
     setDrawerState(state.drawerState === 'collapsed' ? 'mid' : 'collapsed');
   };
 
-  // Drawer drag gesture on mobile
   let drawerDragY = null;
   $('drawerHeader').addEventListener('pointerdown', e => {
     if (e.target.closest('.drawer-toggle')) return;
@@ -3206,7 +3658,6 @@ body.fs-mode .workspace { height: 100dvh; }
     else if (dy < -40) setDrawerState(state.drawerState === 'collapsed' ? 'mid' : 'expanded');
   });
 
-  // File Inputs
   $('photoInput').onchange = async e => {
     await addPhotos([...e.target.files]);
     e.target.value = '';
@@ -3228,7 +3679,6 @@ body.fs-mode .workspace { height: 100dvh; }
     showToast('已添加小水印（默认 100% 无效果，可直接在画布移动）');
   };
 
-  // Drag & Drop + Clipboard Paste Photos
   window.addEventListener('dragover', e => e.preventDefault());
   window.addEventListener('drop', async e => {
     e.preventDefault();
@@ -3242,7 +3692,6 @@ body.fs-mode .workspace { height: 100dvh; }
     if (files.length) await addPhotos(files);
   });
 
-  // Modals
   document.querySelectorAll('[data-close-modal]').forEach(b => {
     b.onclick = () => $(b.dataset.closeModal).classList.remove('open');
   });
@@ -3250,7 +3699,6 @@ body.fs-mode .workspace { height: 100dvh; }
     m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
   });
 
-  // Sort Actions
   $('sortOriginalBtn').onclick = () => { state.images.sort((a,b) => a.importOrder - b.importOrder); $('sortModal').classList.remove('open'); updateGlobalUI(); };
   $('sortAscBtn').onclick = () => { state.images.sort((a,b) => naturalCompare(a.name, b.name)); $('sortModal').classList.remove('open'); updateGlobalUI(); };
   $('sortDescBtn').onclick = () => { state.images.sort((a,b) => naturalCompare(b.name, a.name)); $('sortModal').classList.remove('open'); updateGlobalUI(); };
@@ -3263,7 +3711,6 @@ body.fs-mode .workspace { height: 100dvh; }
     $('sortModal').classList.remove('open'); updateGlobalUI();
   };
 
-  // Preset Modal Actions
   $('savePresetBtn').onclick = saveCurrentPreset;
   $('exportPresetJsonBtn').onclick = () => {
     if (!state.presets.length) { showToast('暂无可导出的预设'); return; }
