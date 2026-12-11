@@ -272,6 +272,40 @@ html[data-theme="light"] .hud-btn:hover { background: rgba(0,0,0,0.06); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 
+/* Stepper & Grid Notice */
+.stepper {
+  display: inline-flex; align-items: center; gap: 2px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 2px;
+}
+.stepper button {
+  width: 24px; height: 24px; border-radius: 6px; font-size: 13px; font-weight: 700;
+  background: var(--surface-2); color: var(--text);
+}
+.stepper button:hover { background: var(--surface-3); color: var(--accent); }
+.stepper input {
+  width: 44px; height: 24px; padding: 0 2px; text-align: center; border: none;
+  background: transparent; font-size: 12px; font-weight: 700;
+}
+.grid-notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px; border-radius: 8px; background: var(--accent-soft);
+  border: 1px solid rgba(240,109,155,0.32); font-size: 11px; color: var(--text);
+}
+.rc-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.rc-chips {
+  display: flex; gap: 3px; flex-wrap: wrap; flex: 1;
+}
+.rc-chip {
+  min-width: 28px; height: 26px; padding: 0 6px; border-radius: 6px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 11px; font-weight: 600; color: var(--text-2); transition: 0.14s;
+}
+.rc-chip:hover { border-color: var(--border-strong); color: var(--text); }
+.rc-chip.active { background: var(--accent-soft); border-color: rgba(240,109,155,0.45); color: var(--accent); }
+
 /* Group Chips & Custom Badge Editor */
 .group-chips {
   display: flex; gap: 5px; flex-wrap: wrap;
@@ -806,11 +840,15 @@ body.fs-mode .workspace { height: 100dvh; }
     // Layout & Multi-Collage Splitting
     layout: {
       splitMode: 'single',    // single (一大张) | split (多张小拼图)
-      groupSubMode: 'fixed',  // fixed (每张固定图数) | custom (自定义每组图数)
-      perPage: 6,             // 1..36
+      groupSubMode: 'fixed',  // grid (按自定义行列分张) | fixed (每张固定图数) | custom (自定义每组图数)
+      perPage: 6,             // 1..99
       customGroups: '4, 4, 4',
-      mode: 'auto',           // auto | grid | vertical | horizontal | hero | masonry
-      cols: 3,
+      mode: 'auto',           // auto | grid (自定义行列) | customRows (每行自定张数) | vertical | horizontal | hero | masonry
+      cols: 3,                // 0 = 自动列数, 1..20 = 固定列数
+      rows: 0,                // 0 = 自动行数, 1..20 = 固定行数
+      flow: 'row',            // row (按行横向排) | col (按列纵向排)
+      keepEmptySlots: true,   // 行列固定且图数不足时，保留完整空位撑满画布
+      customRowCounts: '2, 3, 2',
       aspect: 'keep',         // keep | 3:4 | 1:1 | 4:3 | 9:16 | first
       gap: 12,
       padding: 12,
@@ -899,7 +937,27 @@ body.fs-mode .workspace { height: 100dvh; }
     }
   }
 
-  /* ==================== Multi-Collage Grouping ==================== */
+  /* ==================== Multi-Collage Grouping & Grid Helpers ==================== */
+  function parseRowPattern(str) {
+    const nums = (String(str || '').match(/\d+/g) || [])
+      .map(x => clamp(parseInt(x, 10) || 0, 1, 20))
+      .filter(n => n > 0);
+    return nums.length ? nums : [2, 3];
+  }
+
+  function getGridCapacity() {
+    const L = state.layout;
+    if (L.mode === 'customRows') {
+      return parseRowPattern(L.customRowCounts).reduce((a, b) => a + b, 0);
+    }
+    if (L.mode === 'grid') {
+      const c = clamp(parseInt(L.cols, 10) || 0, 0, 20);
+      const r = clamp(parseInt(L.rows, 10) || 0, 0, 20);
+      if (c > 0 && r > 0) return c * r;
+    }
+    return 0;
+  }
+
   function getCollageGroups() {
     const imgs = state.images;
     if (!imgs.length) return [];
@@ -929,7 +987,11 @@ body.fs-mode .workspace { height: 100dvh; }
         pIdx++;
       }
     } else {
-      const per = clamp(parseInt(state.layout.perPage, 10) || 4, 1, 99);
+      let per = clamp(parseInt(state.layout.perPage, 10) || 4, 1, 99);
+      if (state.layout.groupSubMode === 'grid') {
+        const cap = getGridCapacity();
+        if (cap > 0) per = cap;
+      }
       for (let start = 0; start < imgs.length; start += per) {
         const slice = [];
         for (let k = 0; k < per && (start + k) < imgs.length; k++) {
@@ -1431,7 +1493,7 @@ body.fs-mode .workspace { height: 100dvh; }
 
     // Mode: Masonry (waterfall preserving natural aspect ratios)
     if (mode === 'masonry') {
-      const cols = clamp(state.layout.cols || 2, 2, Math.min(4, count));
+      const cols = clamp(parseInt(state.layout.cols, 10) || 2, 2, Math.min(8, Math.max(2, count)));
       const cellW = (innerW - gap * (cols - 1)) / cols;
       const colY = new Array(cols).fill(pad);
       const cells = [];
@@ -1453,6 +1515,42 @@ body.fs-mode .workspace { height: 100dvh; }
       }
       const totalH = Math.max(...colY) - gap + pad;
       return { totalW: baseWidth, totalH: Math.max(1, totalH), cells };
+    }
+
+    // Mode: Custom Per-Row Counts (e.g. "2, 3, 2")
+    if (mode === 'customRows') {
+      const pattern = parseRowPattern(state.layout.customRowCounts);
+      const cells = [];
+      let cursor = 0;
+      let pIdx = 0;
+      let y = pad;
+      const baseRatio = fixedRatio || (groupItems[0].im.w / Math.max(1, groupItems[0].im.h));
+
+      while (cursor < count) {
+        const targetCols = pattern[Math.min(pIdx, pattern.length - 1)];
+        const rowItems = groupItems.slice(cursor, cursor + targetCols);
+        const slots = (state.layout.keepEmptySlots && rowItems.length < targetCols) ? targetCols : rowItems.length;
+        const cellW = (innerW - gap * (slots - 1)) / slots;
+        const rowH = fixedRatio ? (cellW / fixedRatio) : (cellW / (rowItems[0].im.w / Math.max(1, rowItems[0].im.h)));
+        rowItems.forEach((item, c) => {
+          cells.push({ item, x: pad + c * (cellW + gap), y, w: cellW, h: rowH });
+        });
+        y += rowH + gap;
+        cursor += rowItems.length;
+        pIdx++;
+      }
+
+      // If keepEmptySlots is on and fewer rows were filled than defined in pattern, reserve trailing rows
+      if (state.layout.keepEmptySlots && pIdx < pattern.length) {
+        while (pIdx < pattern.length) {
+          const targetCols = pattern[pIdx];
+          const cellW = (innerW - gap * (targetCols - 1)) / targetCols;
+          const rowH = cellW / baseRatio;
+          y += rowH + gap;
+          pIdx++;
+        }
+      }
+      return { totalW: baseWidth, totalH: Math.max(1, y - gap + pad), cells };
     }
 
     // Mode: Hero (first image large at top, remaining in grid below)
@@ -1480,38 +1578,94 @@ body.fs-mode .workspace { height: 100dvh; }
       return { totalW: baseWidth, totalH: Math.max(1, y - gap + pad), cells };
     }
 
-    // Mode: Auto / Fixed Grid / Vertical
-    let cols = state.layout.cols;
-    if (mode === 'auto' || mode === 'hero') {
+    // Mode: Auto / Custom Grid (custom cols & rows) / Vertical
+    let cols = 1;
+    let rows = 1;
+    const flow = (mode === 'grid' && state.layout.flow === 'col') ? 'col' : 'row';
+
+    if (mode === 'vertical') {
+      cols = 1;
+      rows = count;
+    } else if (mode === 'auto' || mode === 'hero') {
       if (count === 1) cols = 1;
       else if (count === 2 || count === 4) cols = 2;
       else if (count <= 9) cols = 3;
       else cols = 4;
-    } else if (mode === 'vertical') cols = 1;
+      rows = Math.ceil(count / cols);
+    } else {
+      // mode === 'grid': both cols and rows can be 0 (auto) or 1..20 (fixed)
+      const rawCols = clamp(parseInt(state.layout.cols, 10) || 0, 0, 20);
+      const rawRows = clamp(parseInt(state.layout.rows, 10) || 0, 0, 20);
+      if (rawCols === 0 && rawRows === 0) {
+        if (count === 1) cols = 1;
+        else if (count === 2 || count === 4) cols = 2;
+        else if (count <= 9) cols = 3;
+        else cols = 4;
+        rows = Math.ceil(count / cols);
+      } else if (rawCols > 0 && rawRows === 0) {
+        cols = rawCols;
+        rows = Math.ceil(count / cols);
+      } else if (rawCols === 0 && rawRows > 0) {
+        rows = rawRows;
+        cols = Math.max(1, Math.ceil(count / rows));
+      } else {
+        // Both cols and rows explicitly specified
+        cols = rawCols;
+        if (flow === 'col') {
+          rows = rawRows;
+          if (count > cols * rows) cols = Math.ceil(count / rows);
+          else if (!state.layout.keepEmptySlots && count < rows) rows = count;
+        } else {
+          if (count > cols * rawRows) {
+            rows = Math.ceil(count / cols);
+          } else {
+            rows = state.layout.keepEmptySlots ? rawRows : Math.ceil(count / cols);
+          }
+        }
+      }
+    }
+
+    cols = Math.max(1, cols);
+    rows = Math.max(1, rows);
+
+    // Map items into a rows x cols matrix
+    const matrix = Array.from({ length: rows }, () => new Array(cols).fill(null));
+    groupItems.forEach((item, i) => {
+      let r, c;
+      if (flow === 'col') {
+        c = Math.floor(i / rows);
+        r = i % rows;
+      } else {
+        r = Math.floor(i / cols);
+        c = i % cols;
+      }
+      if (r < rows && c < cols) matrix[r][c] = item;
+    });
 
     const cellW = (innerW - gap * (cols - 1)) / cols;
-    const rows = Math.ceil(count / cols);
+    const defaultRowH = fixedRatio
+      ? (cellW / fixedRatio)
+      : (cellW / (groupItems[0].im.w / Math.max(1, groupItems[0].im.h)));
+
     const cells = [];
     let y = pad;
-
     for (let r = 0; r < rows; r++) {
-      const rowItems = groupItems.slice(r * cols, (r + 1) * cols);
-      let rowH;
-      if (fixedRatio) {
-        rowH = cellW / fixedRatio;
-      } else {
-        const firstRatio = rowItems[0].im.w / rowItems[0].im.h;
-        rowH = cellW / firstRatio;
+      const rowPresent = matrix[r].filter(Boolean);
+      const rowH = (!fixedRatio && rowPresent.length)
+        ? (cellW / (rowPresent[0].im.w / Math.max(1, rowPresent[0].im.h)))
+        : defaultRowH;
+      for (let c = 0; c < cols; c++) {
+        const item = matrix[r][c];
+        if (item) {
+          cells.push({
+            item,
+            x: pad + c * (cellW + gap),
+            y,
+            w: cellW,
+            h: rowH
+          });
+        }
       }
-      rowItems.forEach((item, c) => {
-        cells.push({
-          item,
-          x: pad + c * (cellW + gap),
-          y,
-          w: cellW,
-          h: rowH
-        });
-      });
       y += rowH + gap;
     }
     return { totalW: baseWidth, totalH: Math.max(1, y - gap + pad), cells };
@@ -2947,6 +3101,10 @@ body.fs-mode .workspace { height: 100dvh; }
     const L = state.layout, B = state.badge;
     const groups = getCollageGroups();
     if (groups.length) state.collagePageIdx = clamp(state.collagePageIdx, 0, groups.length - 1);
+    const gridCap = getGridCapacity();
+    const curCols = clamp(parseInt(L.cols, 10) || 0, 0, 20);
+    const curRows = clamp(parseInt(L.rows, 10) || 0, 0, 20);
+    const exceedsSingleGrid = (L.splitMode === 'single' && L.mode === 'grid' && curCols > 0 && curRows > 0 && state.images.length > curCols * curRows);
 
     body.innerHTML = `
       <!-- Card 1: Output Split Mode -->
@@ -2962,13 +3120,22 @@ body.fs-mode .workspace { height: 100dvh; }
 
         ${L.splitMode === 'split' ? `
           <div class="seg">
+            <button class="seg-btn ${L.groupSubMode === 'grid' ? 'active' : ''}" data-gsub="grid">按行列分张</button>
             <button class="seg-btn ${L.groupSubMode === 'fixed' ? 'active' : ''}" data-gsub="fixed">每张固定图数</button>
-            <button class="seg-btn ${L.groupSubMode === 'custom' ? 'active' : ''}" data-gsub="custom">自定义每组张数</button>
+            <button class="seg-btn ${L.groupSubMode === 'custom' ? 'active' : ''}" data-gsub="custom">自定义每组</button>
           </div>
-          ${L.groupSubMode === 'fixed' ? `
+          ${L.groupSubMode === 'grid' ? `
+            <div class="muted">
+              ${gridCap > 0
+                ? (L.mode === 'customRows'
+                    ? `当前按每行自定（${escapeHtml(L.customRowCounts)}）分页，每张小拼图 <b>${gridCap}</b> 图`
+                    : `当前按 <b>${curCols} 列 × ${curRows} 行</b> 分页，每张小拼图 <b>${gridCap}</b> 图`)
+                : `请在下方「自定义行列」中同时设定列数和行数（或选「每行自定」），目前暂按每张 ${L.perPage} 图分张。`}
+            </div>
+          ` : L.groupSubMode === 'fixed' ? `
             <div style="display:flex;gap:5px;align-items:center;">
               ${[2,4,6,9].map(n => `<button class="btn sm ${L.perPage === n ? 'soft' : ''}" data-perpage="${n}" style="flex:1;">${n}图</button>`).join('')}
-              <input type="number" id="perPageInput" min="1" max="36" value="${L.perPage}" style="width:62px;flex:0 0 62px;text-align:center;" title="自定义每张小拼图包含几张图">
+              <input type="number" id="perPageInput" min="1" max="99" value="${L.perPage}" style="width:62px;flex:0 0 62px;text-align:center;" title="自定义每张小拼图包含几张图">
             </div>
           ` : `
             <div class="field">
@@ -2983,27 +3150,113 @@ body.fs-mode .workspace { height: 100dvh; }
         ` : `<div class="muted">将全部 ${state.images.length} 张图片合并为一张完整拼图。</div>`}
       </div>
 
-      <!-- Card 2: Arrangement Styles -->
+      <!-- Card 2: Arrangement Styles & Custom Rows/Cols -->
       <div class="card">
-        <div class="card-title">拼图排列样式</div>
+        <div class="card-head">
+          <span class="card-title">拼图排列与自定义行列</span>
+          ${L.mode === 'grid' ? `<span class="badge-count">${curCols === 0 ? '自动' : curCols}列 × ${curRows === 0 ? '自动' : curRows}行</span>` : ''}
+        </div>
         <div class="seg">
           <button class="seg-btn ${L.mode === 'auto' ? 'active' : ''}" data-lmode="auto">自动网格</button>
-          <button class="seg-btn ${L.mode === 'grid' ? 'active' : ''}" data-lmode="grid">固定列数</button>
+          <button class="seg-btn ${L.mode === 'grid' ? 'active' : ''}" data-lmode="grid">自定义行列</button>
+          <button class="seg-btn ${L.mode === 'customRows' ? 'active' : ''}" data-lmode="customRows">每行自定</button>
           <button class="seg-btn ${L.mode === 'hero' ? 'active' : ''}" data-lmode="hero">首图大图</button>
           <button class="seg-btn ${L.mode === 'masonry' ? 'active' : ''}" data-lmode="masonry">错落瀑布</button>
           <button class="seg-btn ${L.mode === 'vertical' ? 'active' : ''}" data-lmode="vertical">纵向长图</button>
           <button class="seg-btn ${L.mode === 'horizontal' ? 'active' : ''}" data-lmode="horizontal">横向长图</button>
         </div>
+
         ${L.mode === 'grid' ? `
+          <div class="field">
+            <div class="field-head">
+              <span>列数（横向每行几张 · 0 为自动）</span>
+              <span class="field-val">${curCols === 0 ? '自动' : curCols + ' 列'}</span>
+            </div>
+            <div class="rc-row">
+              <div class="rc-chips">
+                <button class="rc-chip ${curCols === 0 ? 'active' : ''}" data-lcol="0">自动</button>
+                ${[1,2,3,4,5,6].map(c => `<button class="rc-chip ${curCols === c ? 'active' : ''}" data-lcol="${c}">${c}</button>`).join('')}
+              </div>
+              <div class="stepper">
+                <button id="colMinusBtn" title="减 1 列">−</button>
+                <input type="number" id="colNumInput" min="0" max="20" value="${curCols}">
+                <button id="colPlusBtn" title="加 1 列">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span>行数（纵向排几行 · 0 为自动）</span>
+              <span class="field-val">${curRows === 0 ? '自动' : curRows + ' 行'}</span>
+            </div>
+            <div class="rc-row">
+              <div class="rc-chips">
+                <button class="rc-chip ${curRows === 0 ? 'active' : ''}" data-lrow="0">自动</button>
+                ${[1,2,3,4,5,6].map(r => `<button class="rc-chip ${curRows === r ? 'active' : ''}" data-lrow="${r}">${r}</button>`).join('')}
+              </div>
+              <div class="stepper">
+                <button id="rowMinusBtn" title="减 1 行">−</button>
+                <input type="number" id="rowNumInput" min="0" max="20" value="${curRows}">
+                <button id="rowPlusBtn" title="加 1 行">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><span>常用行列快捷组合（列×行）</span></div>
+            <div class="group-chips">
+              ${[[2,2],[3,2],[2,3],[3,3],[4,2],[4,3],[3,4],[5,2]].map(([c,r]) =>
+                `<button class="gchip ${(curCols === c && curRows === r) ? 'active' : ''}" data-rcpreset="${c}x${r}">${c}×${r}</button>`
+              ).join('')}
+            </div>
+          </div>
+
           <div class="seg">
-            ${[1,2,3,4,5,6].map(c => `<button class="seg-btn ${L.cols === c ? 'active' : ''}" data-lcol="${c}">${c} 列</button>`).join('')}
+            <button class="seg-btn ${L.flow !== 'col' ? 'active' : ''}" data-lflow="row">按行横向排 (→)</button>
+            <button class="seg-btn ${L.flow === 'col' ? 'active' : ''}" data-lflow="col">按列纵向排 (↓)</button>
+          </div>
+
+          ${curCols > 0 && curRows > 0 ? `
+            <div class="switch-row">
+              <span class="muted">图数不足 ${curCols}×${curRows} 时保留空位（保持画布齐整）</span>
+              <div class="switch ${L.keepEmptySlots ? 'on' : ''}" id="swKeepEmpty"></div>
+            </div>
+          ` : ''}
+
+          ${exceedsSingleGrid ? `
+            <div class="grid-notice">
+              <span>共 ${state.images.length} 图，超出 ${curCols}×${curRows}=${curCols*curRows} 格（已顺延显示）</span>
+              <button class="btn sm primary" id="quickSplitByGridBtn">拆成 ${Math.ceil(state.images.length / (curCols * curRows))} 张</button>
+            </div>
+          ` : ''}
+        ` : ''}
+
+        ${L.mode === 'customRows' ? `
+          <div class="field">
+            <div class="field-head">
+              <span>自定义每行图片张数（逗号或空格分隔）</span>
+              <span class="field-val">每页 ${gridCap} 图</span>
+            </div>
+            <input type="text" id="customRowCountsInput" value="${escapeHtml(L.customRowCounts)}" placeholder="如：2, 3, 2（第1行2张、第2行3张、第3行2张）">
+            <div class="group-chips" style="margin-top:2px;">
+              ${['1, 2','2, 1','1, 2, 3','2, 3, 2','3, 2, 3','2, 4, 2'].map(pat =>
+                `<button class="gchip ${L.customRowCounts.trim() === pat ? 'active' : ''}" data-rowpat="${pat}">${pat}</button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="switch-row">
+            <span class="muted">图数不足时按设定格宽保留空位</span>
+            <div class="switch ${L.keepEmptySlots ? 'on' : ''}" id="swKeepEmpty"></div>
           </div>
         ` : ''}
+
         ${L.mode === 'masonry' ? `
           <div class="seg">
-            ${[2,3,4].map(c => `<button class="seg-btn ${clamp(L.cols,2,4) === c ? 'active' : ''}" data-lcol="${c}">${c} 列瀑布</button>`).join('')}
+            ${[2,3,4,5,6].map(c => `<button class="seg-btn ${clamp(curCols || 2, 2, 6) === c ? 'active' : ''}" data-lcol="${c}">${c} 列瀑布</button>`).join('')}
           </div>
         ` : ''}
+
         ${L.mode !== 'masonry' ? `
           <div class="field">
             <div class="field-head"><span>单格画幅比例</span></div>
@@ -3154,6 +3407,12 @@ body.fs-mode .workspace { height: 100dvh; }
     });
     body.querySelectorAll('[data-gsub]').forEach(b => b.onclick = () => {
       L.groupSubMode = b.dataset.gsub;
+      if (L.groupSubMode === 'grid' && getGridCapacity() === 0) {
+        L.mode = 'grid';
+        if ((parseInt(L.cols, 10) || 0) <= 0) L.cols = 3;
+        if ((parseInt(L.rows, 10) || 0) <= 0) L.rows = 2;
+        showToast(`已切换为 ${L.cols}列 × ${L.rows}行 自动分张`);
+      }
       state.collagePageIdx = 0;
       renderPanel(); scheduleRender();
     });
@@ -3184,13 +3443,78 @@ body.fs-mode .workspace { height: 100dvh; }
     }
     if ($('groupChipsBox')) bindGroupChips($('groupChipsBox'));
 
-    // Bind arrangement controls
+    // Bind arrangement & custom rows/cols controls
     body.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => {
       L.mode = b.dataset.lmode;
-      if (L.mode === 'masonry' && (L.cols < 2 || L.cols > 4)) L.cols = 2;
+      if (L.mode === 'masonry' && ((parseInt(L.cols, 10) || 0) < 2 || (parseInt(L.cols, 10) || 0) > 6)) L.cols = 2;
+      state.collagePageIdx = 0;
       renderPanel(); scheduleRender();
     });
-    body.querySelectorAll('[data-lcol]').forEach(b => b.onclick = () => { L.cols = +b.dataset.lcol; renderPanel(); scheduleRender(); });
+    body.querySelectorAll('[data-lcol]').forEach(b => b.onclick = () => {
+      L.cols = +b.dataset.lcol;
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+    });
+    body.querySelectorAll('[data-lrow]').forEach(b => b.onclick = () => {
+      L.rows = +b.dataset.lrow;
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+    });
+    if ($('colMinusBtn')) $('colMinusBtn').onclick = () => { L.cols = clamp(curCols - 1, 0, 20); state.collagePageIdx = 0; renderPanel(); scheduleRender(); };
+    if ($('colPlusBtn')) $('colPlusBtn').onclick = () => { L.cols = clamp(curCols + 1, 0, 20); state.collagePageIdx = 0; renderPanel(); scheduleRender(); };
+    if ($('colNumInput')) {
+      $('colNumInput').onchange = e => {
+        L.cols = clamp(parseInt(e.target.value, 10) || 0, 0, 20);
+        state.collagePageIdx = 0;
+        renderPanel(); scheduleRender();
+      };
+    }
+    if ($('rowMinusBtn')) $('rowMinusBtn').onclick = () => { L.rows = clamp(curRows - 1, 0, 20); state.collagePageIdx = 0; renderPanel(); scheduleRender(); };
+    if ($('rowPlusBtn')) $('rowPlusBtn').onclick = () => { L.rows = clamp(curRows + 1, 0, 20); state.collagePageIdx = 0; renderPanel(); scheduleRender(); };
+    if ($('rowNumInput')) {
+      $('rowNumInput').onchange = e => {
+        L.rows = clamp(parseInt(e.target.value, 10) || 0, 0, 20);
+        state.collagePageIdx = 0;
+        renderPanel(); scheduleRender();
+      };
+    }
+    body.querySelectorAll('[data-rcpreset]').forEach(b => b.onclick = () => {
+      const [c, r] = b.dataset.rcpreset.split('x').map(Number);
+      L.cols = c; L.rows = r;
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+    });
+    body.querySelectorAll('[data-lflow]').forEach(b => b.onclick = () => {
+      L.flow = b.dataset.lflow;
+      renderPanel(); scheduleRender();
+    });
+    if ($('swKeepEmpty')) $('swKeepEmpty').onclick = () => {
+      L.keepEmptySlots = !L.keepEmptySlots;
+      renderPanel(); scheduleRender();
+    };
+    if ($('quickSplitByGridBtn')) $('quickSplitByGridBtn').onclick = () => {
+      L.splitMode = 'split';
+      L.groupSubMode = 'grid';
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+      showToast(`已按 ${curCols}×${curRows} 拆分为多张小拼图`);
+    };
+    if ($('customRowCountsInput')) {
+      $('customRowCountsInput').oninput = e => {
+        L.customRowCounts = e.target.value;
+        state.collagePageIdx = 0;
+        const g = getCollageGroups();
+        const box = $('groupChipsBox');
+        if (box) { box.innerHTML = renderGroupChipsHtml(g); bindGroupChips(box); }
+        scheduleRender();
+      };
+    }
+    body.querySelectorAll('[data-rowpat]').forEach(b => b.onclick = () => {
+      L.customRowCounts = b.dataset.rowpat;
+      state.collagePageIdx = 0;
+      renderPanel(); scheduleRender();
+    });
+
     body.querySelectorAll('[data-lasp]').forEach(b => b.onclick = () => { L.aspect = b.dataset.lasp; renderPanel(); scheduleRender(); });
     $('rGap').oninput = e => { L.gap = +e.target.value; $('vGap').textContent = L.gap + ' px'; scheduleRender(); };
     $('rPad').oninput = e => { L.padding = +e.target.value; $('vPad').textContent = L.padding + ' px'; scheduleRender(); };
@@ -3203,7 +3527,6 @@ body.fs-mode .workspace { height: 100dvh; }
     if (B.enabled) {
       body.querySelectorAll('[data-bmode]').forEach(b => b.onclick = () => {
         B.mode = b.dataset.bmode;
-        // First time switching to custom mode: auto-seed if all empty so user sees labels right away
         if (B.mode === 'custom' && state.images.length && state.images.every(im => !im.customBadge)) {
           state.images.forEach((im, i) => { im.customBadge = formatContinuousBadge(i); });
         }
@@ -3221,7 +3544,6 @@ body.fs-mode .workspace { height: 100dvh; }
       if ($('bPre')) $('bPre').oninput = e => { B.prefix = e.target.value; scheduleRender(); };
       if ($('bSuf')) $('bSuf').oninput = e => { B.suffix = e.target.value; scheduleRender(); };
 
-      // Custom badge handlers
       if ($('applyBatchBadgeBtn')) {
         $('applyBatchBadgeBtn').onclick = () => {
           const raw = $('batchCustomBadgeInput').value.trim();
